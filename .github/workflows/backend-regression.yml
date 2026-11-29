@@ -1,0 +1,31 @@
+name: Validate Apps Script candidate
+
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-regression.yml'
+  push:
+    branches:
+      - 'fix/v13-2-1-black-friday-manual-orders'
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-regression.yml'
+
+jobs:
+  backend-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check Apps Script JavaScript syntax
+        run: node --check < backend/Aurelia_AppsScript_V13_2_1.gs
+
+      - name: Run pricing and manual-order regression checks
+        run: node backend/tests/v13-2-1-regression.test.cjs

@@ -1523,7 +1523,7 @@
         <div class="black-friday-inner">
           <div class="black-friday-copy">
             <span class="black-friday-mark">BLACK FRIDAY · 24/11 — 01/12</span>
-            <strong data-bf-offer>Giảm 30% toàn bộ sản phẩm</strong>
+            <strong data-bf-offer>Giảm 30% cho 4 mẫu hoa được chọn</strong>
             <p id="black-friday-status">Đang cập nhật thời gian chương trình</p>
             <a id="seasonal-banner-cta" class="black-friday-cta" href="#black-friday-offer">Xem ưu đãi <i class="fa-solid fa-arrow-right"></i></a>
           </div>
@@ -1699,7 +1699,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="bf-offer-heading">
           <h2 id="seasonal-offer-heading">Black Friday, chọn hoa theo cách Aurelia</h2>
-          <p id="seasonal-offer-desc"><span data-bf-offer>Giảm 30% toàn bộ sản phẩm</span> — ưu đãi mùa vụ để bạn chọn nhanh những mẫu hoa lụa, lan hồ điệp và bình hoa được yêu thích trên showroom online.</p>
+          <p id="seasonal-offer-desc"><span data-bf-offer>Giảm 30% cho 4 mẫu hoa được chọn</span> — ưu đãi mùa vụ để bạn chọn nhanh những mẫu hoa lụa, lan hồ điệp và bình hoa được yêu thích trên showroom online.</p>
           <a href="#san-pham">Xem đầy đủ 23 mẫu hoa <i class="fa-solid fa-arrow-right"></i></a>
         </div>
         <div id="black-friday-product-grid" class="bf-product-grid" aria-label="Sản phẩm nổi bật sự kiện"></div>
@@ -3884,14 +3884,16 @@
         startsAt: "2026-11-24T00:00:00+07:00",
         endsAt: "2026-12-01T23:59:59+07:00",
         dateLabel: "24/11 — 01/12",
-        offerText: "Giảm 30% toàn bộ sản phẩm",
+        offerText: "Giảm 30% cho 4 mẫu hoa được chọn",
         sectionTitle: "Black Friday, chọn hoa theo cách Aurelia",
         sectionSubtitle: "ưu đãi mùa vụ để bạn chọn nhanh những mẫu hoa lụa, lan hồ điệp và bình hoa được yêu thích trên showroom online.",
         ctaText: "Xem ưu đãi",
         featuredIds: ["p1", "p2", "p3", "p4"]
       },
 
-      products: []
+      products: [],
+      promotionSystemEnabled: false,
+      promotionEvents: []
     };
 
     // Bảng giá chuẩn đồng bộ từ SHOP_CONFIG & Google Sheets (tab Products)
@@ -3985,7 +3987,9 @@
           });
         });
 
-        if (data.blackFriday && typeof data.blackFriday === 'object') {
+        SHOP_CONFIG.promotionSystemEnabled = data.promotionSystemEnabled === true;
+        SHOP_CONFIG.promotionEvents = Array.isArray(data.promotionEvents) ? data.promotionEvents : [];
+        if (!SHOP_CONFIG.promotionSystemEnabled && data.blackFriday && typeof data.blackFriday === 'object') {
           SHOP_CONFIG.blackFriday = Object.assign({}, SHOP_CONFIG.blackFriday, data.blackFriday);
         }
         if (merged.length > 0) {
@@ -4774,12 +4778,39 @@
       return now >= startAt && now <= endAt;
     }
 
+    // Khóa danh sách SKU đủ điều kiện ngay tại storefront.
+    // Không tin applyToAllProducts/featuredIds từ Apps Script cũ vì cấu hình V13.1
+    // từng bật giảm giá toàn bộ sản phẩm. Backend V13.2.1 cũng phải dùng cùng allowlist.
+    const BLACK_FRIDAY_ELIGIBLE_SKUS = new Set(['HL-01', 'HL-02', 'HL-03', 'HL-04']);
+
+    function getActivePromotionForProduct(product) {
+      if (!product) return null;
+      const sku = String(product.sku || '').trim().toUpperCase();
+      if (SHOP_CONFIG.promotionSystemEnabled) {
+        const now = Date.now();
+        return (SHOP_CONFIG.promotionEvents || []).find(ev =>
+          Array.isArray(ev.productSkus) && ev.productSkus.includes(sku) &&
+          now >= new Date(ev.startsAt).getTime() && now <= new Date(ev.endsAt).getTime()
+        ) || null;
+      }
+      if (isBlackFridayActive() && BLACK_FRIDAY_ELIGIBLE_SKUS.has(sku)) {
+        return { id:'legacy-black-friday', name:SHOP_CONFIG.blackFriday?.eventName || 'BLACK FRIDAY', discountType:'percent', discountValue:getBlackFridayDiscountRate()*100 };
+      }
+      return null;
+    }
+
     function isProductEligibleForBlackFriday(product) {
-      if (!isBlackFridayActive()) return false;
-      const config = SHOP_CONFIG.blackFriday || {};
-      if (config.applyToAllProducts !== false) return true;
-      if (Array.isArray(config.featuredIds) && config.featuredIds.includes(product.id)) return true;
-      return true;
+      return Boolean(getActivePromotionForProduct(product));
+    }
+
+    function calculatePromotionPrice(basePriceNumber, promotion) {
+      const base = Math.max(0, Math.round(Number(basePriceNumber) || 0));
+      if (!promotion) return { originalPrice:base, discountedPrice:base, discountAmount:0, isDiscounted:false };
+      const value = Math.max(0, Number(promotion.discountValue) || 0);
+      const discount = promotion.discountType === 'fixed'
+        ? Math.min(base, Math.round(value))
+        : Math.round(base * Math.min(100, value) / 100);
+      return { originalPrice:base, discountedPrice:Math.max(0,base-discount), discountAmount:discount, isDiscounted:discount>0 };
     }
 
     function getBlackFridayDiscountRate() {
@@ -4804,26 +4835,25 @@
 
     function getProductPricing(product, mode = pricingMode) {
       const canonical = CANONICAL_PRODUCT_MAP[product.id] || product;
-      const isEligible = isProductEligibleForBlackFriday(canonical);
+      const promotion = getActivePromotionForProduct(canonical);
+      const isEligible = Boolean(promotion);
       const retailBase = canonical.priceNumber;
       const wholesaleBase = canonical.wholesalePriceNumber;
-
-      const retailBf = calculateBlackFridayPrice(retailBase, isEligible);
-      const wholesaleBf = calculateBlackFridayPrice(wholesaleBase, isEligible);
-
+      const retailPromo = calculatePromotionPrice(retailBase, promotion);
+      const wholesalePromo = calculatePromotionPrice(wholesaleBase, promotion);
       const activeBase = mode === 'wholesale' ? wholesaleBase : retailBase;
-      const activeBf = calculateBlackFridayPrice(activeBase, isEligible);
-
+      const activePromo = calculatePromotionPrice(activeBase, promotion);
       return {
         isEligible,
+        promotionName: promotion?.name || '',
         activeBase,
-        activeUnitPrice: activeBf.discountedPrice,
-        isDiscounted: activeBf.isDiscounted,
-        discountAmount: activeBf.discountAmount,
+        activeUnitPrice: activePromo.discountedPrice,
+        isDiscounted: activePromo.isDiscounted,
+        discountAmount: activePromo.discountAmount,
         retailOriginal: retailBase,
-        retailFinal: retailBf.discountedPrice,
+        retailFinal: retailPromo.discountedPrice,
         wholesaleOriginal: wholesaleBase,
-        wholesaleFinal: wholesaleBf.discountedPrice
+        wholesaleFinal: wholesalePromo.discountedPrice
       };
     }
 
@@ -5070,11 +5100,15 @@
 
     function syncSeasonalEventVisibility() {
       const config = SHOP_CONFIG.blackFriday || {};
-      const isEnabled = config.enabled !== false;
+      const activeEvents = Array.isArray(SHOP_CONFIG.promotionEvents) ? SHOP_CONFIG.promotionEvents : [];
+      const now = Date.now();
+      const hasLiveAdminEvent = activeEvents.some(ev => now >= new Date(ev.startsAt).getTime() && now <= new Date(ev.endsAt).getTime());
+      const isEnabled = SHOP_CONFIG.promotionSystemEnabled
+        ? hasLiveAdminEvent
+        : config.enabled !== false && isBlackFridayActive();
       const heroEl = document.getElementById('hero-section');
       const bannerEl = document.getElementById('black-friday-banner');
       const offerSectionEl = document.getElementById('black-friday-offer');
-
       if (heroEl) heroEl.classList.toggle('has-seasonal-banner', isEnabled);
       if (bannerEl) bannerEl.classList.toggle('hidden', !isEnabled);
       if (offerSectionEl) offerSectionEl.classList.toggle('hidden', !isEnabled);
@@ -5084,12 +5118,37 @@
     function renderBlackFridayOffer() {
       if (!syncSeasonalEventVisibility()) return;
       const config = SHOP_CONFIG.blackFriday || {};
+      if (SHOP_CONFIG.promotionSystemEnabled) {
+        const activeEvents = Array.isArray(SHOP_CONFIG.promotionEvents) ? SHOP_CONFIG.promotionEvents : [];
+        const headingEl = document.getElementById('seasonal-offer-heading');
+        const descEl = document.getElementById('seasonal-offer-desc');
+        const ctaEl = document.getElementById('seasonal-banner-cta');
+        const grid = document.getElementById('black-friday-product-grid');
+        const event = activeEvents[0];
+        if (!event) return;
+        const offerText = event.discountType === 'fixed'
+          ? 'Giảm ' + formatVnd(event.discountValue)
+          : 'Giảm ' + Number(event.discountValue) + '%';
+        if (headingEl) headingEl.textContent = event.name;
+        if (descEl) descEl.innerHTML = '<span data-bf-offer>' + escapeHtml(offerText) + '</span> — ' + escapeHtml(event.description || 'Ưu đãi dành cho các sản phẩm được lựa chọn.');
+        if (ctaEl) ctaEl.innerHTML = 'Xem ưu đãi <i class="fa-solid fa-arrow-right"></i>';
+        if (grid) {
+          const selected = new Set(activeEvents.flatMap(ev => ev.productSkus || []));
+          const products = SHOP_CONFIG.products.filter(p => selected.has(String(p.sku || '').toUpperCase()));
+          grid.innerHTML = products.map(p => {
+            const productEvent = activeEvents.find(ev => (ev.productSkus || []).includes(String(p.sku || '').toUpperCase())) || event;
+            const text = productEvent.discountType === 'fixed' ? 'Giảm ' + formatVnd(productEvent.discountValue) : 'Giảm ' + Number(productEvent.discountValue) + '%';
+            return '<article class="bf-product-card"><a href="#san-pham" onclick="event.preventDefault(); openProductDetail(\'' + escapeHtml(p.id) + '\')" aria-label="Xem chi tiết ' + escapeHtml(p.name) + '"><div class="bf-product-media"><img src="' + escapeHtml(p.image) + '" loading="lazy" decoding="async" alt="' + escapeHtml(p.name) + '"></div><div class="bf-product-content"><span class="bf-product-sku">' + escapeHtml(p.sku) + ' · ' + escapeHtml(p.categoryLabel || '') + '</span><h3>' + escapeHtml(p.name) + '</h3><p>' + escapeHtml(p.desc || '') + '</p><span class="bf-product-offer" data-bf-offer>' + escapeHtml(text) + '</span><span class="bf-product-link">Xem mẫu <i class="fa-solid fa-arrow-right"></i></span></div></a></article>';
+          }).join('');
+        }
+        return;
+      }
       const headingEl = document.getElementById('seasonal-offer-heading');
       const descEl = document.getElementById('seasonal-offer-desc');
       const ctaEl = document.getElementById('seasonal-banner-cta');
       if (headingEl && config.sectionTitle) headingEl.textContent = config.sectionTitle;
       if (descEl && config.sectionSubtitle) {
-        descEl.innerHTML = `<span data-bf-offer>${escapeHtml(config.offerText || 'Giảm 30% toàn bộ sản phẩm')}</span> — ${escapeHtml(config.sectionSubtitle)}`;
+        descEl.innerHTML = `<span data-bf-offer>${escapeHtml(config.offerText || 'Giảm 30% cho 4 mẫu hoa được chọn')}</span> — ${escapeHtml(config.sectionSubtitle)}`;
       }
       if (ctaEl && config.ctaText) {
         ctaEl.innerHTML = `${escapeHtml(config.ctaText)} <i class="fa-solid fa-arrow-right"></i>`;
@@ -5117,7 +5176,7 @@
               <span class="bf-product-sku">${escapeHtml(p.sku)} · ${escapeHtml(p.categoryLabel)}</span>
               <h3>${escapeHtml(p.name)}</h3>
               <p>${escapeHtml(p.desc)}</p>
-              <span class="bf-product-offer" data-bf-offer>${escapeHtml(config.offerText || 'Giảm 30% toàn bộ sản phẩm')}</span>
+              <span class="bf-product-offer" data-bf-offer>${escapeHtml(config.offerText || 'Giảm 30% cho 4 mẫu hoa được chọn')}</span>
               <span class="bf-product-link">Xem mẫu <i class="fa-solid fa-arrow-right"></i></span>
             </div>
           </a>
@@ -5127,7 +5186,17 @@
 
     function updateBlackFridayCountdown() {
       if (!syncSeasonalEventVisibility()) return;
-      const config = SHOP_CONFIG.blackFriday || {};
+      const legacyConfig = SHOP_CONFIG.blackFriday || {};
+      const activeAdminEvents = Array.isArray(SHOP_CONFIG.promotionEvents) ? SHOP_CONFIG.promotionEvents : [];
+      const adminEvent = SHOP_CONFIG.promotionSystemEnabled ? activeAdminEvents[0] : null;
+      const config = adminEvent ? {
+        ...legacyConfig,
+        eventName: adminEvent.name,
+        startsAt: adminEvent.startsAt,
+        endsAt: adminEvent.endsAt,
+        offerText: adminEvent.discountType === 'fixed' ? 'Giảm ' + formatVnd(adminEvent.discountValue) : 'Giảm ' + Number(adminEvent.discountValue) + '%',
+        dateLabel: new Date(adminEvent.startsAt).toLocaleDateString('vi-VN') + ' — ' + new Date(adminEvent.endsAt).toLocaleDateString('vi-VN')
+      } : legacyConfig;
       const now = Date.now();
       const startAt = new Date(config.startsAt).getTime();
       const endAt = new Date(config.endsAt).getTime();
@@ -5152,7 +5221,7 @@
       setText('bf-minutes', pad(minutes));
       setText('bf-seconds', pad(seconds));
       document.querySelectorAll('[data-bf-offer]').forEach((el) => {
-        el.textContent = config.offerText || 'Giảm 30% toàn bộ sản phẩm';
+        el.textContent = config.offerText || 'Giảm 30% cho 4 mẫu hoa được chọn';
       });
       document.querySelectorAll('.black-friday-mark').forEach((el) => {
         const evName = config.eventName || 'BLACK FRIDAY';
@@ -5604,17 +5673,22 @@
 
       let discountRate = 0;
       let discountLabel = '';
-      if (pricingMode === 'wholesale') {
-        if (subtotal >= 10000000) {
-          discountRate = 0.10;
-          discountLabel = 'Chiết khấu Tổng Đại Lý (10%)';
-        } else if (subtotal >= 5000000) {
+      const hasBlackFridayItems = totalBfSaved > 0;
+
+      // Không cộng dồn Black Friday với chiết khấu theo ngưỡng đơn hàng.
+      if (!hasBlackFridayItems) {
+        if (pricingMode === 'wholesale') {
+          if (subtotal >= 10000000) {
+            discountRate = 0.10;
+            discountLabel = 'Chiết khấu Tổng Đại Lý (10%)';
+          } else if (subtotal >= 5000000) {
+            discountRate = 0.05;
+            discountLabel = 'Chiết khấu Shop Hoa (5%)';
+          }
+        } else if (subtotal >= 3000000) {
           discountRate = 0.05;
-          discountLabel = 'Chiết khấu Shop Hoa (5%)';
+          discountLabel = 'Ưu đãi đơn lẻ trên 3 triệu (5%)';
         }
-      } else if (subtotal >= 3000000) {
-        discountRate = 0.05;
-        discountLabel = 'Ưu đãi đơn lẻ trên 3 triệu (5%)';
       }
 
       const discountAmount = Math.round(subtotal * discountRate);
