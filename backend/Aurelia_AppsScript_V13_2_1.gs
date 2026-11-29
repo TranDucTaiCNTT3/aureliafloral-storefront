@@ -320,7 +320,8 @@ function readAdminEvents_(ss) {
 }
 
 
-function getActivePromotionForSku_(ss, sku) {
+function getActivePromotionsMap_(ss) {
+  var map = {};
   var eventsSheet = getEventsSheet_(ss, false);
   var now = Date.now();
   if (eventsSheet) {
@@ -329,15 +330,20 @@ function getActivePromotionForSku_(ss, sku) {
       var ev=events[i];
       if (ev.status !== 'scheduled') continue;
       if (now < new Date(ev.startsAt).getTime() || now > new Date(ev.endsAt).getTime()) continue;
-      if ((ev.productSkus || []).indexOf(String(sku || '').toUpperCase()) !== -1) return ev;
+      (ev.productSkus || []).forEach(function(sku) { map[String(sku).toUpperCase()] = ev; });
     }
-    return null;
+    return map;
   }
   // Tương thích ngược cho cấu hình Black Friday cũ trước khi tạo tab Events.
-  if (isBlackFridayActiveServer_() && CONFIG.BLACK_FRIDAY && CONFIG.BLACK_FRIDAY.eligibleSkus.indexOf(String(sku || '').toUpperCase()) !== -1) {
-    return { id:'legacy-black-friday', name:CONFIG.BLACK_FRIDAY.eventName || 'BLACK FRIDAY', discountType:'percent', discountValue:CONFIG.BLACK_FRIDAY.discountRate * 100 };
+  if (isBlackFridayActiveServer_() && CONFIG.BLACK_FRIDAY) {
+    (CONFIG.BLACK_FRIDAY.eligibleSkus || []).forEach(function(sku) {
+      map[String(sku).toUpperCase()] = {
+        id:'legacy-black-friday', name:CONFIG.BLACK_FRIDAY.eventName || 'BLACK FRIDAY',
+        discountType:'percent', discountValue:(CONFIG.BLACK_FRIDAY.discountRate || 0.30) * 100
+      };
+    });
   }
-  return null;
+  return map;
 }
 
 function calculateEventPromotionPriceServer_(basePrice, promotion) {
@@ -1675,6 +1681,7 @@ function recalculateOrderOnServer_(ss, opts) {
   }
 
   var catalog = getProductCatalogMap_(ss);
+  var activePromotionsBySku = getActivePromotionsMap_(ss);
   var isWholesale = String(customerType || '').toLowerCase().indexOf('sỉ') !== -1;
   var isBfActive = isBlackFridayActiveServer_();
   var subtotal = 0;
@@ -1696,7 +1703,7 @@ function recalculateOrderOnServer_(ss, opts) {
     }
 
     var basePrice = isWholesale ? prod.wholesale : prod.retail;
-    var activePromotion = getActivePromotionForSku_(ss, sku);
+    var activePromotion = activePromotionsBySku[sku] || null;
     var bfCalc = calculateEventPromotionPriceServer_(basePrice, activePromotion);
     var unitPrice = bfCalc.unitPrice;
     var lineTotal = unitPrice * qty;
