@@ -3948,7 +3948,27 @@
             id: base.id || `p_sheet_${idx + 1}`,
             occasions: Array.isArray(base.occasions) ? base.occasions : ['phong-khach'],
             sku,
-            category: String(row.category || base.category || 'vase').trim(),
+            category: (() => {
+              const rawCategory = String(row.category || base.category || 'vase').trim();
+              const rawSlug = rawCategory.toLowerCase();
+              if (['orchid', 'vase', 'basket', 'succulent'].includes(rawSlug)) return rawSlug;
+              const categoryKey = normalizeVietnamese(rawCategory)
+                .replace(/&/g, ' and ')
+                .replace(/[^a-z0-9]+/g, ' ')
+                .trim()
+                .replace(/\s+/g, ' ');
+              const categorySlugMap = {
+                'lan ho diep qua tang': 'orchid',
+                'binh and chau hoa': 'vase',
+                'gio may and hang rao': 'basket',
+                'gio may chuc mung': 'basket',
+                'sen da and tieu canh': 'succulent'
+              };
+              return categorySlugMap[categoryKey]
+                || (['orchid', 'vase', 'basket', 'succulent'].includes(String(base.category || '').toLowerCase())
+                  ? String(base.category).toLowerCase()
+                  : 'vase');
+            })(),
             categoryLabel: String(row.categoryLabel || base.categoryLabel || 'Hoa Lụa Nghệ Thuật').trim(),
             shippingTier: String(row.shippingTier || base.shippingTier || 'M').trim(),
             badge: String(row.badge !== undefined ? row.badge : (base.badge || '')).trim(),
