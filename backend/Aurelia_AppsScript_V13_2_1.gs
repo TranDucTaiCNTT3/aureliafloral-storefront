@@ -319,6 +319,49 @@ function readAdminEvents_(ss) {
   }).filter(function(ev) { return ev.id && ev.name; });
 }
 
+
+function getActivePromotionForSku_(ss, sku) {
+  var eventsSheet = getEventsSheet_(ss, false);
+  var now = Date.now();
+  if (eventsSheet) {
+    var events = readAdminEvents_(ss);
+    for (var i=0;i<events.length;i++) {
+      var ev=events[i];
+      if (ev.status !== 'scheduled') continue;
+      if (now < new Date(ev.startsAt).getTime() || now > new Date(ev.endsAt).getTime()) continue;
+      if ((ev.productSkus || []).indexOf(String(sku || '').toUpperCase()) !== -1) return ev;
+    }
+    return null;
+  }
+  // Tương thích ngược cho cấu hình Black Friday cũ trước khi tạo tab Events.
+  if (isBlackFridayActiveServer_() && CONFIG.BLACK_FRIDAY && CONFIG.BLACK_FRIDAY.eligibleSkus.indexOf(String(sku || '').toUpperCase()) !== -1) {
+    return { id:'legacy-black-friday', name:CONFIG.BLACK_FRIDAY.eventName || 'BLACK FRIDAY', discountType:'percent', discountValue:CONFIG.BLACK_FRIDAY.discountRate * 100 };
+  }
+  return null;
+}
+
+function calculateEventPromotionPriceServer_(basePrice, promotion) {
+  var base=Math.max(0,Math.round(Number(basePrice)||0));
+  if (!promotion) return {unitPrice:base,isDiscounted:false,discountAmount:0,discountRate:0};
+  var value=Number(promotion.discountValue)||0, discount=0;
+  if (promotion.discountType==='percent') discount=Math.round(base*Math.min(100,Math.max(0,value))/100);
+  else discount=Math.min(base,Math.max(0,Math.round(value)));
+  var finalPrice=Math.max(0,base-discount);
+  return {unitPrice:finalPrice,isDiscounted:discount>0,discountAmount:discount,discountRate:base>0?discount/base:0,promotionId:promotion.id,promotionName:promotion.name};
+}
+
+function getPublicActivePromotions_(ss) {
+  var sheet=getEventsSheet_(ss,false);
+  if (!sheet) return {enabled:false,events:[]};
+  var now=Date.now();
+  var events=readAdminEvents_(ss).filter(function(ev){
+    return ev.status==='scheduled' && now>=new Date(ev.startsAt).getTime() && now<=new Date(ev.endsAt).getTime();
+  }).map(function(ev){
+    return {id:ev.id,name:ev.name,description:ev.description,startsAt:ev.startsAt,endsAt:ev.endsAt,discountType:ev.discountType,discountValue:ev.discountValue,productSkus:ev.productSkus};
+  });
+  return {enabled:true,events:events};
+}
+
 function handleGetAdminEvents_(ss, payload) {
   var auth = verifyActiveSession_(ss, String(payload.sessionToken || '').trim());
   if (!auth.valid) return jsonResponse_({ status:'error', ok:false, code:'SESSION_EXPIRED', message:auth.message });
@@ -1021,7 +1064,9 @@ function handleGetCatalog_(ss, isAdmin) {
       catalog: isAdmin ? FALLBACK_PRODUCTS : FALLBACK_PRODUCTS.filter(function(p) { return p.active; }).map(function(p) {
         return { sku: p.sku, name: p.name, category: p.category, dimensions: p.dimensions, active: p.active, retail: p.retail, tier: p.tier, note: p.note, image: p.image, badge: p.badge };
       }),
-      blackFriday: CONFIG.BLACK_FRIDAY
+      blackFriday: CONFIG.BLACK_FRIDAY,
+      promotionSystemEnabled: getPublicActivePromotions_(ss).enabled,
+      promotionEvents: getPublicActivePromotions_(ss).events
     });
   }
 
@@ -1112,7 +1157,9 @@ function handleGetCatalog_(ss, isAdmin) {
     source: 'sheets',
     products: products,
     catalog: products,
-    blackFriday: CONFIG.BLACK_FRIDAY
+    blackFriday: CONFIG.BLACK_FRIDAY,
+    promotionSystemEnabled: getPublicActivePromotions_(ss).enabled,
+    promotionEvents: getPublicActivePromotions_(ss).events
   });
 }
 
@@ -1649,9 +1696,8 @@ function recalculateOrderOnServer_(ss, opts) {
     }
 
     var basePrice = isWholesale ? prod.wholesale : prod.retail;
-    var eligibleSkus = (CONFIG.BLACK_FRIDAY && Array.isArray(CONFIG.BLACK_FRIDAY.eligibleSkus)) ? CONFIG.BLACK_FRIDAY.eligibleSkus : [];
-    var isEligible = isBfActive && eligibleSkus.indexOf(sku) !== -1;
-    var bfCalc = calculateBlackFridayUnitPriceServer_(basePrice, isEligible);
+    var activePromotion = getActivePromotionForSku_(ss, sku);
+    var bfCalc = calculateEventPromotionPriceServer_(basePrice, activePromotion);
     var unitPrice = bfCalc.unitPrice;
     var lineTotal = unitPrice * qty;
     var lineSaved = bfCalc.discountAmount * qty;
@@ -1665,7 +1711,9 @@ function recalculateOrderOnServer_(ss, opts) {
       qty: qty,
       originalPrice: basePrice,
       isBfDiscount: bfCalc.isDiscounted,
-      discountRate: bfCalc.isDiscounted ? (CONFIG.BLACK_FRIDAY.discountRate || 0.3) : 0,
+      promotionId: bfCalc.promotionId || '',
+      promotionName: bfCalc.promotionName || '',
+      discountRate: bfCalc.discountRate || 0,
       unitPrice: unitPrice,
       lineTotal: lineTotal,
       shippingTier: prod.tier
