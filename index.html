@@ -3891,7 +3891,9 @@
         featuredIds: ["p1", "p2", "p3", "p4"]
       },
 
-      products: []
+      products: [],
+      promotionSystemEnabled: false,
+      promotionEvents: []
     };
 
     // Bảng giá chuẩn đồng bộ từ SHOP_CONFIG & Google Sheets (tab Products)
@@ -3985,7 +3987,9 @@
           });
         });
 
-        if (data.blackFriday && typeof data.blackFriday === 'object') {
+        SHOP_CONFIG.promotionSystemEnabled = data.promotionSystemEnabled === true;
+        SHOP_CONFIG.promotionEvents = Array.isArray(data.promotionEvents) ? data.promotionEvents : [];
+        if (!SHOP_CONFIG.promotionSystemEnabled && data.blackFriday && typeof data.blackFriday === 'object') {
           SHOP_CONFIG.blackFriday = Object.assign({}, SHOP_CONFIG.blackFriday, data.blackFriday);
         }
         if (merged.length > 0) {
@@ -4779,10 +4783,34 @@
     // từng bật giảm giá toàn bộ sản phẩm. Backend V13.2.1 cũng phải dùng cùng allowlist.
     const BLACK_FRIDAY_ELIGIBLE_SKUS = new Set(['HL-01', 'HL-02', 'HL-03', 'HL-04']);
 
-    function isProductEligibleForBlackFriday(product) {
-      if (!isBlackFridayActive() || !product) return false;
+    function getActivePromotionForProduct(product) {
+      if (!product) return null;
       const sku = String(product.sku || '').trim().toUpperCase();
-      return BLACK_FRIDAY_ELIGIBLE_SKUS.has(sku);
+      if (SHOP_CONFIG.promotionSystemEnabled) {
+        const now = Date.now();
+        return (SHOP_CONFIG.promotionEvents || []).find(ev =>
+          Array.isArray(ev.productSkus) && ev.productSkus.includes(sku) &&
+          now >= new Date(ev.startsAt).getTime() && now <= new Date(ev.endsAt).getTime()
+        ) || null;
+      }
+      if (isBlackFridayActive() && BLACK_FRIDAY_ELIGIBLE_SKUS.has(sku)) {
+        return { id:'legacy-black-friday', name:SHOP_CONFIG.blackFriday?.eventName || 'BLACK FRIDAY', discountType:'percent', discountValue:getBlackFridayDiscountRate()*100 };
+      }
+      return null;
+    }
+
+    function isProductEligibleForBlackFriday(product) {
+      return Boolean(getActivePromotionForProduct(product));
+    }
+
+    function calculatePromotionPrice(basePriceNumber, promotion) {
+      const base = Math.max(0, Math.round(Number(basePriceNumber) || 0));
+      if (!promotion) return { originalPrice:base, discountedPrice:base, discountAmount:0, isDiscounted:false };
+      const value = Math.max(0, Number(promotion.discountValue) || 0);
+      const discount = promotion.discountType === 'fixed'
+        ? Math.min(base, Math.round(value))
+        : Math.round(base * Math.min(100, value) / 100);
+      return { originalPrice:base, discountedPrice:Math.max(0,base-discount), discountAmount:discount, isDiscounted:discount>0 };
     }
 
     function getBlackFridayDiscountRate() {
@@ -4807,26 +4835,25 @@
 
     function getProductPricing(product, mode = pricingMode) {
       const canonical = CANONICAL_PRODUCT_MAP[product.id] || product;
-      const isEligible = isProductEligibleForBlackFriday(canonical);
+      const promotion = getActivePromotionForProduct(canonical);
+      const isEligible = Boolean(promotion);
       const retailBase = canonical.priceNumber;
       const wholesaleBase = canonical.wholesalePriceNumber;
-
-      const retailBf = calculateBlackFridayPrice(retailBase, isEligible);
-      const wholesaleBf = calculateBlackFridayPrice(wholesaleBase, isEligible);
-
+      const retailPromo = calculatePromotionPrice(retailBase, promotion);
+      const wholesalePromo = calculatePromotionPrice(wholesaleBase, promotion);
       const activeBase = mode === 'wholesale' ? wholesaleBase : retailBase;
-      const activeBf = calculateBlackFridayPrice(activeBase, isEligible);
-
+      const activePromo = calculatePromotionPrice(activeBase, promotion);
       return {
         isEligible,
+        promotionName: promotion?.name || '',
         activeBase,
-        activeUnitPrice: activeBf.discountedPrice,
-        isDiscounted: activeBf.isDiscounted,
-        discountAmount: activeBf.discountAmount,
+        activeUnitPrice: activePromo.discountedPrice,
+        isDiscounted: activePromo.isDiscounted,
+        discountAmount: activePromo.discountAmount,
         retailOriginal: retailBase,
-        retailFinal: retailBf.discountedPrice,
+        retailFinal: retailPromo.discountedPrice,
         wholesaleOriginal: wholesaleBase,
-        wholesaleFinal: wholesaleBf.discountedPrice
+        wholesaleFinal: wholesalePromo.discountedPrice
       };
     }
 
