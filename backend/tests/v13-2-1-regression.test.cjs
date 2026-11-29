@@ -33,6 +33,8 @@ sandbox.parseVndNumber_ = value => {
 sandbox.sanitizeText_ = value => String(value == null ? '' : value).trim();
 sandbox.getProductCatalogMap_ = () => ({
   'HL-01': { sku: 'HL-01', name: 'Eligible flower', active: true, retail: 100000, wholesale: 80000, tier: 'M' },
+  'HL-02': { sku: 'HL-02', name: 'Eligible flower 2', active: true, retail: 120000, wholesale: 90000, tier: 'M' },
+  'HL-03': { sku: 'HL-03', name: 'Eligible flower 3', active: true, retail: 150000, wholesale: 110000, tier: 'M' },
   'HL-04': { sku: 'HL-04', name: 'Eligible flower 4', active: true, retail: 200000, wholesale: 160000, tier: 'M' },
   'HL-05': { sku: 'HL-05', name: 'Non-eligible flower', active: true, retail: 3000000, wholesale: 2500000, tier: 'M' },
   'HL-23': { sku: 'HL-23', name: 'Non-eligible flower 23', active: true, retail: 500000, wholesale: 400000, tier: 'L' }
@@ -58,6 +60,8 @@ function calculate(items, customerType = 'Giá Khách Lẻ') {
   });
 }
 
+assert.deepEqual(Array.from(sandbox.CONFIG.BLACK_FRIDAY.eligibleSkus), ['HL-01', 'HL-02', 'HL-03', 'HL-04']);
+
 const eligible = calculate([{ sku: 'HL-01', qty: 1 }]);
 assert.equal(eligible.valid, true);
 assert.equal(eligible.subtotal, 70000, 'HL-01 must receive the configured 30% BF discount');
@@ -76,6 +80,14 @@ const mixed = calculate([
 assert.equal(mixed.valid, true);
 assert.equal(mixed.totalSaved, 30000);
 assert.equal(mixed.discount, 0, 'ordinary discount must not stack with any BF savings');
+
+const eligible2 = calculate([{ sku: 'HL-02', qty: 1 }]);
+assert.equal(eligible2.subtotal, 84000);
+assert.equal(eligible2.totalSaved, 36000);
+
+const eligible3 = calculate([{ sku: 'HL-03', qty: 1 }]);
+assert.equal(eligible3.subtotal, 105000);
+assert.equal(eligible3.totalSaved, 45000);
 
 const eligible4 = calculate([{ sku: 'HL-04', qty: 1 }]);
 assert.equal(eligible4.subtotal, 140000);
@@ -110,4 +122,13 @@ const invalidManualLine = sandbox.recalculateOrderOnServer_({}, {
 });
 assert.equal(invalidManualLine.valid, false, 'manual line totals outside the rounding tolerance must be rejected');
 
-console.log('V13.2.1 regression checks passed: BF allowlist, no-stacking, HL-23 exclusion, and manual-order validation.');
+const storefront = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
+const eligibilityStart = storefront.indexOf('function isProductEligibleForBlackFriday(product)');
+assert.notEqual(eligibilityStart, -1, 'storefront must define the BF eligibility function');
+const eligibilityBlock = storefront.slice(eligibilityStart, eligibilityStart + 900);
+assert.match(eligibilityBlock, /config\\.eligibleSkus/);
+assert.match(eligibilityBlock, /eligibleSkus\\.includes\\(sku\\)/);
+assert.doesNotMatch(eligibilityBlock, /return true;\\s*\\}/, 'eligibility must not fall back to unconditional true');
+assert.match(storefront, /Giảm 30% cho 4 mẫu hoa được chọn/);
+
+console.log('V13.2.1 regression checks passed: exact four-SKU BF allowlist, frontend eligibility, no-stacking, exclusions, and manual-order validation.');
