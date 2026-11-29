@@ -4774,16 +4774,15 @@
       return now >= startAt && now <= endAt;
     }
 
+    // Khóa danh sách SKU đủ điều kiện ngay tại storefront.
+    // Không tin applyToAllProducts/featuredIds từ Apps Script cũ vì cấu hình V13.1
+    // từng bật giảm giá toàn bộ sản phẩm. Backend V13.2.1 cũng phải dùng cùng allowlist.
+    const BLACK_FRIDAY_ELIGIBLE_SKUS = new Set(['HL-01', 'HL-02', 'HL-03', 'HL-04']);
+
     function isProductEligibleForBlackFriday(product) {
       if (!isBlackFridayActive() || !product) return false;
-      const config = SHOP_CONFIG.blackFriday || {};
-      if (Array.isArray(config.eligibleSkus)) {
-        const sku = String(product.sku || '').trim().toUpperCase();
-        const eligibleSkus = config.eligibleSkus.map(value => String(value || '').trim().toUpperCase());
-        return eligibleSkus.includes(sku);
-      }
-      if (config.applyToAllProducts === true) return true;
-      return Array.isArray(config.featuredIds) && config.featuredIds.includes(product.id);
+      const sku = String(product.sku || '').trim().toUpperCase();
+      return BLACK_FRIDAY_ELIGIBLE_SKUS.has(sku);
     }
 
     function getBlackFridayDiscountRate() {
