@@ -3284,7 +3284,7 @@ body {
 
       try {
         const data = await postAdminScript({
-          action: 'getCatalog',
+          action: 'getAdminCatalog',
           sessionToken: session ? session.sessionToken : ''
         }, 20000);
 
@@ -4645,9 +4645,10 @@ function printOrderLabelDirect(orderCode) {
 
   const printArea = document.getElementById('print-area');
   const grandTotal = parseVndNumber(order.grandTotal || order.subtotal);
-  const isCod = String(order.paymentMethod || '').toUpperCase().includes('COD');
-  const codAmount = isCod ? grandTotal : 0;
-  const paidInFull = codAmount <= 0;
+  const paidInfo = getActualPaidInfoForOrder(order);
+  const actualPaid = Math.min(Math.max(0, grandTotal), Math.max(0, parseVndNumber(paidInfo.actualPaid)));
+  const codAmount = Math.max(0, grandTotal - actualPaid);
+  const paidInFull = codAmount === 0;
   const deliv = extractDeliveryInfo(order);
   const greeting = extractGreetingInfo(order);
 
