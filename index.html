@@ -1523,7 +1523,7 @@
         <div class="black-friday-inner">
           <div class="black-friday-copy">
             <span class="black-friday-mark">BLACK FRIDAY · 24/11 — 01/12</span>
-            <strong data-bf-offer>Giảm 30% toàn bộ sản phẩm</strong>
+            <strong data-bf-offer>Giảm 30% cho 4 mẫu hoa được chọn</strong>
             <p id="black-friday-status">Đang cập nhật thời gian chương trình</p>
             <a id="seasonal-banner-cta" class="black-friday-cta" href="#black-friday-offer">Xem ưu đãi <i class="fa-solid fa-arrow-right"></i></a>
           </div>
@@ -1699,7 +1699,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="bf-offer-heading">
           <h2 id="seasonal-offer-heading">Black Friday, chọn hoa theo cách Aurelia</h2>
-          <p id="seasonal-offer-desc"><span data-bf-offer>Giảm 30% toàn bộ sản phẩm</span> — ưu đãi mùa vụ để bạn chọn nhanh những mẫu hoa lụa, lan hồ điệp và bình hoa được yêu thích trên showroom online.</p>
+          <p id="seasonal-offer-desc"><span data-bf-offer>Giảm 30% cho 4 mẫu hoa được chọn</span> — ưu đãi mùa vụ để bạn chọn nhanh những mẫu hoa lụa, lan hồ điệp và bình hoa được yêu thích trên showroom online.</p>
           <a href="#san-pham">Xem đầy đủ 23 mẫu hoa <i class="fa-solid fa-arrow-right"></i></a>
         </div>
         <div id="black-friday-product-grid" class="bf-product-grid" aria-label="Sản phẩm nổi bật sự kiện"></div>
@@ -3884,7 +3884,7 @@
         startsAt: "2026-11-24T00:00:00+07:00",
         endsAt: "2026-12-01T23:59:59+07:00",
         dateLabel: "24/11 — 01/12",
-        offerText: "Giảm 30% toàn bộ sản phẩm",
+        offerText: "Giảm 30% cho 4 mẫu hoa được chọn",
         sectionTitle: "Black Friday, chọn hoa theo cách Aurelia",
         sectionSubtitle: "ưu đãi mùa vụ để bạn chọn nhanh những mẫu hoa lụa, lan hồ điệp và bình hoa được yêu thích trên showroom online.",
         ctaText: "Xem ưu đãi",
@@ -4775,11 +4775,15 @@
     }
 
     function isProductEligibleForBlackFriday(product) {
-      if (!isBlackFridayActive()) return false;
+      if (!isBlackFridayActive() || !product) return false;
       const config = SHOP_CONFIG.blackFriday || {};
-      if (config.applyToAllProducts !== false) return true;
-      if (Array.isArray(config.featuredIds) && config.featuredIds.includes(product.id)) return true;
-      return true;
+      if (Array.isArray(config.eligibleSkus)) {
+        const sku = String(product.sku || '').trim().toUpperCase();
+        const eligibleSkus = config.eligibleSkus.map(value => String(value || '').trim().toUpperCase());
+        return eligibleSkus.includes(sku);
+      }
+      if (config.applyToAllProducts === true) return true;
+      return Array.isArray(config.featuredIds) && config.featuredIds.includes(product.id);
     }
 
     function getBlackFridayDiscountRate() {
@@ -5089,7 +5093,7 @@
       const ctaEl = document.getElementById('seasonal-banner-cta');
       if (headingEl && config.sectionTitle) headingEl.textContent = config.sectionTitle;
       if (descEl && config.sectionSubtitle) {
-        descEl.innerHTML = `<span data-bf-offer>${escapeHtml(config.offerText || 'Giảm 30% toàn bộ sản phẩm')}</span> — ${escapeHtml(config.sectionSubtitle)}`;
+        descEl.innerHTML = `<span data-bf-offer>${escapeHtml(config.offerText || 'Giảm 30% cho 4 mẫu hoa được chọn')}</span> — ${escapeHtml(config.sectionSubtitle)}`;
       }
       if (ctaEl && config.ctaText) {
         ctaEl.innerHTML = `${escapeHtml(config.ctaText)} <i class="fa-solid fa-arrow-right"></i>`;
@@ -5117,7 +5121,7 @@
               <span class="bf-product-sku">${escapeHtml(p.sku)} · ${escapeHtml(p.categoryLabel)}</span>
               <h3>${escapeHtml(p.name)}</h3>
               <p>${escapeHtml(p.desc)}</p>
-              <span class="bf-product-offer" data-bf-offer>${escapeHtml(config.offerText || 'Giảm 30% toàn bộ sản phẩm')}</span>
+              <span class="bf-product-offer" data-bf-offer>${escapeHtml(config.offerText || 'Giảm 30% cho 4 mẫu hoa được chọn')}</span>
               <span class="bf-product-link">Xem mẫu <i class="fa-solid fa-arrow-right"></i></span>
             </div>
           </a>
@@ -5152,7 +5156,7 @@
       setText('bf-minutes', pad(minutes));
       setText('bf-seconds', pad(seconds));
       document.querySelectorAll('[data-bf-offer]').forEach((el) => {
-        el.textContent = config.offerText || 'Giảm 30% toàn bộ sản phẩm';
+        el.textContent = config.offerText || 'Giảm 30% cho 4 mẫu hoa được chọn';
       });
       document.querySelectorAll('.black-friday-mark').forEach((el) => {
         const evName = config.eventName || 'BLACK FRIDAY';
@@ -5604,17 +5608,22 @@
 
       let discountRate = 0;
       let discountLabel = '';
-      if (pricingMode === 'wholesale') {
-        if (subtotal >= 10000000) {
-          discountRate = 0.10;
-          discountLabel = 'Chiết khấu Tổng Đại Lý (10%)';
-        } else if (subtotal >= 5000000) {
+      const hasBlackFridayItems = totalBfSaved > 0;
+
+      // Không cộng dồn Black Friday với chiết khấu theo ngưỡng đơn hàng.
+      if (!hasBlackFridayItems) {
+        if (pricingMode === 'wholesale') {
+          if (subtotal >= 10000000) {
+            discountRate = 0.10;
+            discountLabel = 'Chiết khấu Tổng Đại Lý (10%)';
+          } else if (subtotal >= 5000000) {
+            discountRate = 0.05;
+            discountLabel = 'Chiết khấu Shop Hoa (5%)';
+          }
+        } else if (subtotal >= 3000000) {
           discountRate = 0.05;
-          discountLabel = 'Chiết khấu Shop Hoa (5%)';
+          discountLabel = 'Ưu đãi đơn lẻ trên 3 triệu (5%)';
         }
-      } else if (subtotal >= 3000000) {
-        discountRate = 0.05;
-        discountLabel = 'Ưu đãi đơn lẻ trên 3 triệu (5%)';
       }
 
       const discountAmount = Math.round(subtotal * discountRate);
