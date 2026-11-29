@@ -1832,6 +1832,7 @@ body {
             <div class="flex items-center justify-between gap-3"><div><h3 id="event-editor-title" class="font-serif text-lg font-bold theme-heading">Tạo sự kiện mới</h3><p class="text-xs theme-text-secondary mt-1">Một mức giảm chung cho toàn bộ sản phẩm được chọn.</p></div><button type="button" onclick="closeEventEditor()" class="theme-btn-secondary rounded-lg px-3 py-2 text-sm"><i class="fa-solid fa-xmark"></i></button></div>
             <input type="hidden" id="event-id">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label class="space-y-1.5 md:col-span-2"><span class="text-xs font-bold theme-heading">Mẫu sự kiện có sẵn</span><select id="event-template" onchange="applyEventTemplate()" class="theme-input w-full rounded-xl px-3 py-2.5"><option value="custom">Tự tạo sự kiện</option><option value="black-friday">Black Friday</option><option value="tet">Tết Nguyên Đán</option><option value="valentine">Valentine</option><option value="march-8">Quốc tế Phụ nữ 8/3</option><option value="october-20">Ngày Phụ nữ Việt Nam 20/10</option><option value="christmas">Giáng sinh</option><option value="summer">Khuyến mãi mùa hè</option></select></label>
               <label class="space-y-1.5"><span class="text-xs font-bold theme-heading">Tên sự kiện *</span><input id="event-name" maxlength="100" class="theme-input w-full rounded-xl px-3 py-2.5" placeholder="Ví dụ: Tết Nguyên Đán 2027"></label>
               <label class="space-y-1.5"><span class="text-xs font-bold theme-heading">Loại giảm giá</span><select id="event-discount-type" class="theme-input w-full rounded-xl px-3 py-2.5"><option value="percent">Theo phần trăm (%)</option><option value="fixed">Số tiền cố định (₫)</option></select></label>
               <label class="space-y-1.5"><span class="text-xs font-bold theme-heading">Mức giảm *</span><input id="event-discount-value" type="number" min="1" step="1" class="theme-input w-full rounded-xl px-3 py-2.5" placeholder="20"></label>
@@ -3863,6 +3864,30 @@ body {
       }).join('');
     }
 
+
+    function applyEventTemplate() {
+      const select = document.getElementById('event-template');
+      const nameInput = document.getElementById('event-name');
+      const typeInput = document.getElementById('event-discount-type');
+      const valueInput = document.getElementById('event-discount-value');
+      if (!select || !nameInput) return;
+      const templates = {
+        'black-friday': 'Black Friday',
+        tet: 'Tết Nguyên Đán',
+        valentine: 'Valentine',
+        'march-8': 'Quốc tế Phụ nữ 8/3',
+        'october-20': 'Ngày Phụ nữ Việt Nam 20/10',
+        christmas: 'Giáng sinh',
+        summer: 'Khuyến mãi mùa hè'
+      };
+      const key = select.value;
+      if (templates[key]) {
+        nameInput.value = templates[key];
+        if (typeInput) typeInput.value = 'percent';
+        if (valueInput && !valueInput.value) valueInput.value = '10';
+      }
+    }
+
     function renderEventProductPicker() {
       const box = document.getElementById('event-product-picker');
       if (!box) return;
@@ -3892,6 +3917,7 @@ body {
       document.getElementById('event-editor').classList.remove('hidden');
       document.getElementById('event-editor-title').textContent = 'Tạo sự kiện mới';
       ['event-id','event-name','event-description','event-discount-value','event-start','event-end'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('event-template').value = 'custom';
       document.getElementById('event-discount-type').value = 'percent';
       document.getElementById('event-status').value = 'draft';
       document.getElementById('event-product-search').value = '';
@@ -3907,6 +3933,7 @@ body {
       document.getElementById('event-editor').classList.remove('hidden');
       document.getElementById('event-editor-title').textContent = 'Chỉnh sửa sự kiện';
       document.getElementById('event-id').value = ev.id;
+      document.getElementById('event-template').value = 'custom';
       document.getElementById('event-name').value = ev.name || '';
       document.getElementById('event-description').value = ev.description || '';
       document.getElementById('event-discount-type').value = ev.discountType || 'percent';
