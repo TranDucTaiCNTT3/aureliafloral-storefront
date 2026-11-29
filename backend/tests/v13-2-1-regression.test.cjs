@@ -25,6 +25,7 @@ vm.runInContext(source, sandbox, { filename: backendPath, timeout: 5000 });
 // Stub only Apps Script services/data access. The production calculation function
 // under test is loaded directly from the candidate backend above.
 sandbox.isBlackFridayActiveServer_ = () => true;
+sandbox.getEventsSheet_ = () => null; // exercise legacy BF path before Events sheet is created
 sandbox.parseVndNumber_ = value => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
   const parsed = Number(String(value || '').replace(/[^0-9.-]/g, ''));
@@ -125,10 +126,42 @@ assert.equal(invalidManualLine.valid, false, 'manual line totals outside the rou
 const storefront = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
 const eligibilityStart = storefront.indexOf('function isProductEligibleForBlackFriday(product)');
 assert.notEqual(eligibilityStart, -1, 'storefront must define the BF eligibility function');
-const eligibilityBlock = storefront.slice(eligibilityStart, eligibilityStart + 900);
 assert.match(storefront, /BLACK_FRIDAY_ELIGIBLE_SKUS\s*=\s*new Set\(\['HL-01',\s*'HL-02',\s*'HL-03',\s*'HL-04'\]\)/);
-assert.match(eligibilityBlock, /BLACK_FRIDAY_ELIGIBLE_SKUS\.has\(sku\)/);
-assert.doesNotMatch(eligibilityBlock, /applyToAllProducts|featuredIds|config\.eligibleSkus/, 'legacy backend config must not override the exact storefront allowlist');
+assert.match(storefront, /function getActivePromotionForProduct\(product\)/);
+assert.match(storefront, /SHOP_CONFIG\.promotionSystemEnabled/);
+assert.match(storefront, /function calculatePromotionPrice\(basePriceNumber, promotion\)/);
+assert.match(storefront, /action:\s*'saveAdminEvent'/);
+assert.match(storefront, /promotionEvents:\s*\[\]/);
 assert.match(storefront, /Giảm 30% cho 4 mẫu hoa được chọn/);
 
-console.log('V13.2.1 regression checks passed: exact four-SKU BF allowlist, frontend eligibility, no-stacking, exclusions, and manual-order validation.');
+// Admin event-management UI and API contract
+const admin = fs.readFileSync(path.join(__dirname, '..', '..', 'admin.html'), 'utf8');
+assert.match(admin, /data-nav="events"/);
+assert.match(admin, /id="workspace-view-events"/);
+assert.match(admin, /function saveAdminEvent\(\)/);
+assert.match(admin, /action:\s*'getAdminEvents'/);
+assert.match(admin, /action:\s*'setAdminEventStatus'/);
+
+// Exercise server-side event validation and collision rules.
+const validEvent = {
+  id: 'evt-a', name: 'Campaign A', description: '', startsAt: '2026-12-01T00:00:00.000Z',
+  endsAt: '2026-12-10T00:00:00.000Z', discountType: 'percent', discountValue: 20,
+  status: 'scheduled', productSkus: ['HL-01', 'HL-02']
+};
+const normalizedEvent = sandbox.validateEventPayload_(validEvent);
+assert.equal(normalizedEvent.productSkus.length, 2);
+assert.throws(() => sandbox.validateEventPayload_({ ...validEvent, discountValue: 101 }), /Mức giảm giá không hợp lệ/);
+assert.throws(() => sandbox.assertNoEventProductConflict_([
+  { id:'evt-old', name:'Campaign Old', status:'scheduled', startsAt:'2026-12-05T00:00:00.000Z',
+    endsAt:'2026-12-15T00:00:00.000Z', productSkus:['HL-02'] }
+], normalizedEvent), /SKU bị trùng: HL-02/);
+assert.doesNotThrow(() => sandbox.assertNoEventProductConflict_([
+  { id:'evt-old', name:'Campaign Old', status:'scheduled', startsAt:'2026-12-05T00:00:00.000Z',
+    endsAt:'2026-12-15T00:00:00.000Z', productSkus:['HL-23'] }
+], normalizedEvent));
+assert.doesNotThrow(() => sandbox.assertNoEventProductConflict_([
+  { id:'evt-old', name:'Draft Campaign', status:'draft', startsAt:'2026-12-05T00:00:00.000Z',
+    endsAt:'2026-12-15T00:00:00.000Z', productSkus:['HL-02'] }
+], normalizedEvent));
+
+console.log('Aurelia regression checks passed: legacy four-SKU BF, Admin event UI/API, server-side event validation and overlap protection, no-stacking, exclusions, and manual-order validation.');
