@@ -129,6 +129,7 @@ assert.notEqual(eligibilityStart, -1, 'storefront must define the BF eligibility
 assert.match(storefront, /BLACK_FRIDAY_ELIGIBLE_SKUS\s*=\s*new Set\(\['HL-01',\s*'HL-02',\s*'HL-03',\s*'HL-04'\]\)/);
 assert.match(storefront, /function getActivePromotionForProduct\(product\)/);
 assert.match(storefront, /SHOP_CONFIG\.promotionSystemEnabled/);
+assert.match(storefront, /const adminEvent = SHOP_CONFIG\.promotionSystemEnabled \? activeAdminEvents\[0\] : null/);
 assert.match(storefront, /function calculatePromotionPrice\(basePriceNumber, promotion\)/);
 assert.match(storefront, /promotionEvents:\s*\[\]/);
 assert.match(storefront, /Giảm 30% cho 4 mẫu hoa được chọn/);
