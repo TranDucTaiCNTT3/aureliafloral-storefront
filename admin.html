@@ -1331,6 +1331,12 @@ body {
           <span id="nav-badge-catalog" class="text-xs text-slate-400 tabular-nums">22</span>
         </button>
 
+        <button type="button" data-nav="events" onclick="switchWorkspaceTab('events')"
+          class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 border-l-4 border-transparent transition-colors">
+          <span class="flex items-center gap-3"><i class="fa-solid fa-calendar-days w-4 text-center"></i><span>Sự kiện &amp; Khuyến mãi</span></span>
+          <span id="nav-badge-events" class="text-xs text-slate-400 tabular-nums">0</span>
+        </button>
+
         <div class="pt-5">
           <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400/80 mb-2">Hệ Thống</p>
           <button type="button" data-nav="settings" onclick="switchWorkspaceTab('settings')"
@@ -1812,6 +1818,39 @@ body {
         <!-- =============================================================== -->
         <!-- TAB 4: CẤU HÌNH KẾT NỐI GOOGLE APPS SCRIPT                      -->
         <!-- =============================================================== -->
+        <section id="workspace-view-events" class="hidden space-y-5">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+            <div><p class="text-xs font-bold uppercase tracking-widest theme-champagne-text">Campaign workspace</p><h2 class="font-serif text-2xl font-bold theme-heading mt-1">Quản lý sự kiện &amp; khuyến mãi</h2><p class="text-sm theme-text-secondary mt-1">Tạo chương trình, đặt lịch và chọn sản phẩm áp dụng. Mỗi sản phẩm chỉ thuộc tối đa một sự kiện trong cùng khoảng thời gian.</p></div>
+            <button type="button" onclick="resetEventForm()" class="theme-btn-primary px-4 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2"><i class="fa-solid fa-plus"></i> Tạo sự kiện</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="theme-surface rounded-2xl border p-4"><p class="text-xs theme-text-muted">Tổng sự kiện</p><p id="event-kpi-total" class="text-2xl font-bold theme-heading mt-1">0</p></div>
+            <div class="theme-surface rounded-2xl border p-4"><p class="text-xs theme-text-muted">Đang diễn ra</p><p id="event-kpi-live" class="text-2xl font-bold text-emerald-600 mt-1">0</p></div>
+            <div class="theme-surface rounded-2xl border p-4"><p class="text-xs theme-text-muted">Đã lên lịch</p><p id="event-kpi-scheduled" class="text-2xl font-bold text-amber-600 mt-1">0</p></div>
+          </div>
+          <div id="event-editor" class="hidden theme-surface rounded-2xl border p-5 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between gap-3"><div><h3 id="event-editor-title" class="font-serif text-lg font-bold theme-heading">Tạo sự kiện mới</h3><p class="text-xs theme-text-secondary mt-1">Một mức giảm chung cho toàn bộ sản phẩm được chọn.</p></div><button type="button" onclick="closeEventEditor()" class="theme-btn-secondary rounded-lg px-3 py-2 text-sm"><i class="fa-solid fa-xmark"></i></button></div>
+            <input type="hidden" id="event-id">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label class="space-y-1.5"><span class="text-xs font-bold theme-heading">Tên sự kiện *</span><input id="event-name" maxlength="100" class="theme-input w-full rounded-xl px-3 py-2.5" placeholder="Ví dụ: Tết Nguyên Đán 2027"></label>
+              <label class="space-y-1.5"><span class="text-xs font-bold theme-heading">Loại giảm giá</span><select id="event-discount-type" class="theme-input w-full rounded-xl px-3 py-2.5"><option value="percent">Theo phần trăm (%)</option><option value="fixed">Số tiền cố định (₫)</option></select></label>
+              <label class="space-y-1.5"><span class="text-xs font-bold theme-heading">Mức giảm *</span><input id="event-discount-value" type="number" min="1" step="1" class="theme-input w-full rounded-xl px-3 py-2.5" placeholder="20"></label>
+              <label class="space-y-1.5"><span class="text-xs font-bold theme-heading">Trạng thái lưu</span><select id="event-status" class="theme-input w-full rounded-xl px-3 py-2.5"><option value="draft">Bản nháp</option><option value="scheduled">Lên lịch / Cho phép tự chạy</option></select></label>
+              <label class="space-y-1.5"><span class="text-xs font-bold theme-heading">Bắt đầu *</span><input id="event-start" type="datetime-local" class="theme-input w-full rounded-xl px-3 py-2.5"></label>
+              <label class="space-y-1.5"><span class="text-xs font-bold theme-heading">Kết thúc *</span><input id="event-end" type="datetime-local" class="theme-input w-full rounded-xl px-3 py-2.5"></label>
+            </div>
+            <label class="block space-y-1.5"><span class="text-xs font-bold theme-heading">Mô tả</span><textarea id="event-description" rows="2" maxlength="500" class="theme-input w-full rounded-xl px-3 py-2.5" placeholder="Thông tin ngắn về chương trình..."></textarea></label>
+            <div class="space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2"><div><h4 class="text-sm font-bold theme-heading">Sản phẩm áp dụng</h4><p class="text-xs theme-text-secondary">Chọn theo SKU; sản phẩm không chọn sẽ giữ nguyên giá.</p></div><span id="event-selected-count" class="text-xs font-bold theme-champagne-text">0 sản phẩm được chọn</span></div>
+              <div class="flex flex-col sm:flex-row gap-2"><input id="event-product-search" oninput="renderEventProductPicker()" class="theme-input flex-1 rounded-xl px-3 py-2.5 text-sm" placeholder="Tìm tên sản phẩm hoặc SKU..."><button type="button" onclick="setAllEventProducts(true)" class="theme-btn-secondary rounded-xl px-3 py-2 text-xs font-semibold">Chọn tất cả</button><button type="button" onclick="setAllEventProducts(false)" class="theme-btn-secondary rounded-xl px-3 py-2 text-xs font-semibold">Bỏ chọn</button></div>
+              <div id="event-product-picker" class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-72 overflow-y-auto rounded-xl border theme-border p-3"><p class="text-sm theme-text-muted">Đang tải danh mục sản phẩm...</p></div>
+            </div>
+            <div class="flex flex-wrap justify-end gap-2 border-t theme-border-subtle pt-4"><button type="button" onclick="closeEventEditor()" class="theme-btn-secondary rounded-xl px-4 py-2.5 text-sm font-semibold">Hủy</button><button type="button" id="event-save-btn" onclick="saveAdminEvent()" class="theme-btn-primary rounded-xl px-5 py-2.5 text-sm font-semibold"><i class="fa-solid fa-floppy-disk mr-1"></i> Lưu sự kiện</button></div>
+            <p id="event-form-error" class="hidden text-sm text-red-600 font-semibold" role="alert"></p>
+          </div>
+          <div id="events-list" class="grid grid-cols-1 xl:grid-cols-2 gap-4"><div class="theme-surface rounded-2xl border p-6 text-sm theme-text-secondary">Đang tải sự kiện...</div></div>
+        </section>
+
         <section id="workspace-view-settings" class="hidden max-w-2xl space-y-5">
           <div class="theme-surface rounded-2xl border p-6 space-y-5">
             <div class="flex items-center gap-3.5 pb-4 border-b theme-border-subtle">
@@ -2431,7 +2470,7 @@ body {
       activeWorkspaceTab = tabName;
       toggleMobileSidebar(false);
 
-      const views = ['orders', 'customers', 'catalog', 'settings'];
+      const views = ['orders', 'customers', 'catalog', 'events', 'settings'];
       views.forEach(v => {
         const el = document.getElementById(`workspace-view-${v}`);
         if (el) {
@@ -2458,6 +2497,7 @@ body {
         orders: { crumb: 'Quản lý đơn hàng', title: 'Tổng Quan & Điều Phối Đơn Hàng' },
         customers: { crumb: 'Danh bạ khách hàng', title: 'Khách Hàng & Đối Tác Đại Lý Sỉ' },
         catalog: { crumb: 'Quản lý sản phẩm', title: 'Danh Mục Sản Phẩm & Bảng Giá' },
+        events: { crumb: 'Sự kiện & Khuyến mãi', title: 'Quản Lý Sự Kiện & Khuyến Mãi' },
         settings: { crumb: 'Cấu hình hệ thống', title: 'Kết Nối Máy Chủ Google Sheets' }
       };
       const meta = metaMap[tabName] || metaMap.orders;
@@ -2468,6 +2508,7 @@ body {
 
       if (tabName === 'customers') renderCustomersDirectory();
       if (tabName === 'catalog') renderCatalogDirectory();
+      if (tabName === 'events') loadAdminEvents();
       if (tabName === 'settings') {
         const inlineInput = document.getElementById('inline-settings-url-input');
         if (inlineInput) inlineInput.value = getAdminScriptUrl();
@@ -3763,6 +3804,168 @@ body {
         populateQuickProductSelect();
         alert(`Không thể đổi trạng thái hiển thị mẫu ${sku}: ${err && err.message ? err.message : 'Lỗi kết nối'}`);
       }
+    }
+
+
+    // ---------------------------------------------------------------------
+    // QUẢN LÝ SỰ KIỆN & KHUYẾN MÃI
+    // ---------------------------------------------------------------------
+    let ADMIN_EVENTS = [];
+    let eventSelectedSkus = new Set();
+
+    function eventDateLabel(value) {
+      const d = new Date(value);
+      return Number.isNaN(d.getTime()) ? 'Chưa xác định' : d.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function getAdminEventStatus(ev) {
+      if (ev.status === 'draft') return 'Bản nháp';
+      if (ev.status === 'paused') return 'Tạm dừng';
+      const now = Date.now(), start = new Date(ev.startsAt).getTime(), end = new Date(ev.endsAt).getTime();
+      if (now < start) return 'Đã lên lịch';
+      if (now > end) return 'Đã kết thúc';
+      return 'Đang diễn ra';
+    }
+
+    async function loadAdminEvents() {
+      const session = getAdminSession();
+      if (!session || !session.sessionToken) return handleExpiredOrInvalidSession('Phiên đăng nhập đã hết hạn.');
+      const list = document.getElementById('events-list');
+      if (list) list.innerHTML = '<div class="theme-surface rounded-2xl border p-6 text-sm theme-text-secondary"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Đang tải dữ liệu sự kiện...</div>';
+      try {
+        const res = await postAdminScript({ action: 'getAdminEvents', sessionToken: session.sessionToken }, 20000);
+        if (!res || res.status !== 'success' || !Array.isArray(res.events)) throw new Error(res?.message || 'Máy chủ chưa hỗ trợ quản lý sự kiện.');
+        ADMIN_EVENTS = res.events;
+        renderAdminEvents();
+      } catch (err) {
+        if (list) list.innerHTML = '<div class="theme-surface rounded-2xl border p-5 text-sm text-red-600">Không tải được sự kiện: ' + escapeHtml(err.message || 'Lỗi kết nối') + '</div>';
+      }
+    }
+
+    function renderAdminEvents() {
+      const list = document.getElementById('events-list');
+      if (!list) return;
+      const counts = { live: 0, scheduled: 0 };
+      ADMIN_EVENTS.forEach(ev => { const s = getAdminEventStatus(ev); if (s === 'Đang diễn ra') counts.live++; if (s === 'Đã lên lịch') counts.scheduled++; });
+      document.getElementById('event-kpi-total').textContent = ADMIN_EVENTS.length;
+      document.getElementById('event-kpi-live').textContent = counts.live;
+      document.getElementById('event-kpi-scheduled').textContent = counts.scheduled;
+      document.getElementById('nav-badge-events').textContent = ADMIN_EVENTS.length;
+      if (!ADMIN_EVENTS.length) {
+        list.innerHTML = '<div class="theme-surface rounded-2xl border p-8 text-center xl:col-span-2"><i class="fa-regular fa-calendar-plus text-3xl theme-champagne-text"></i><h3 class="font-serif font-bold theme-heading mt-3">Chưa có chương trình nào</h3><p class="text-sm theme-text-secondary mt-1">Tạo sự kiện đầu tiên để chuẩn bị chương trình khuyến mãi.</p><button onclick="resetEventForm()" class="theme-btn-primary mt-4 rounded-xl px-4 py-2 text-sm font-semibold">Tạo sự kiện</button></div>';
+        return;
+      }
+      list.innerHTML = ADMIN_EVENTS.slice().sort((x,y) => new Date(x.startsAt)-new Date(y.startsAt)).map(ev => {
+        const status = getAdminEventStatus(ev);
+        const discount = ev.discountType === 'percent' ? Number(ev.discountValue) + '%' : formatVnd(ev.discountValue);
+        const statusClass = status === 'Đang diễn ra' ? 'text-emerald-600 bg-emerald-500/10' : status === 'Đã kết thúc' ? 'theme-text-muted theme-surface-subtle' : 'text-amber-600 bg-amber-500/10';
+        return '<article class="theme-surface rounded-2xl border p-5 space-y-4"><div class="flex items-start justify-between gap-3"><div class="min-w-0"><p class="text-[11px] uppercase tracking-widest theme-champagne-text font-bold">Aurelia campaign</p><h3 class="font-serif text-lg font-bold theme-heading mt-1 break-words">' + escapeHtml(ev.name) + '</h3><p class="text-xs theme-text-secondary mt-1">' + escapeHtml(ev.description || 'Không có mô tả') + '</p></div><span class="text-[11px] font-bold rounded-full px-2.5 py-1 whitespace-nowrap ' + statusClass + '">' + status + '</span></div><div class="grid grid-cols-2 gap-3"><div class="theme-surface-subtle rounded-xl p-3"><p class="text-[11px] theme-text-muted">Mức giảm chung</p><p class="text-xl font-bold theme-heading mt-1">' + discount + '</p></div><div class="theme-surface-subtle rounded-xl p-3"><p class="text-[11px] theme-text-muted">Sản phẩm áp dụng</p><p class="text-xl font-bold theme-heading mt-1">' + (ev.productSkus || []).length + '</p></div></div><div class="text-xs theme-text-secondary space-y-1"><p><i class="fa-regular fa-calendar-plus w-4"></i> Bắt đầu: ' + eventDateLabel(ev.startsAt) + '</p><p><i class="fa-regular fa-calendar-check w-4"></i> Kết thúc: ' + eventDateLabel(ev.endsAt) + '</p><p class="break-words"><i class="fa-solid fa-tags w-4"></i> ' + escapeHtml((ev.productSkus || []).join(', ')) + '</p></div><div class="flex flex-wrap gap-2 border-t theme-border-subtle pt-3"><button onclick="editAdminEvent(\'' + escapeHtml(ev.id) + '\')" class="theme-btn-secondary rounded-lg px-3 py-2 text-xs font-semibold"><i class="fa-solid fa-pen mr-1"></i>Sửa</button><button onclick="setAdminEventStatus(\'' + escapeHtml(ev.id) + '\',\'' + (ev.status === 'paused' ? 'scheduled' : 'paused') + '\')" class="theme-btn-secondary rounded-lg px-3 py-2 text-xs font-semibold">' + (ev.status === 'paused' ? 'Kích hoạt lại' : 'Tạm dừng') + '</button><button onclick="duplicateAdminEvent(\'' + escapeHtml(ev.id) + '\')" class="theme-btn-secondary rounded-lg px-3 py-2 text-xs font-semibold"><i class="fa-regular fa-copy mr-1"></i>Nhân bản</button></div></article>';
+      }).join('');
+    }
+
+    function renderEventProductPicker() {
+      const box = document.getElementById('event-product-picker');
+      if (!box) return;
+      const q = (document.getElementById('event-product-search')?.value || '').trim().toLowerCase();
+      const products = PRODUCT_CATALOG.filter(p => p.active !== false && (!q || (p.sku + ' ' + p.name + ' ' + (p.category || '')).toLowerCase().includes(q)));
+      if (!products.length) box.innerHTML = '<p class="text-sm theme-text-muted">Không tìm thấy sản phẩm phù hợp.</p>';
+      else box.innerHTML = products.map(p => '<label class="flex items-center gap-3 rounded-xl border theme-border p-3 cursor-pointer hover:theme-surface-subtle"><input type="checkbox" class="event-product-checkbox accent-amber-600 w-4 h-4" value="' + escapeHtml(p.sku) + '" ' + (eventSelectedSkus.has(p.sku) ? 'checked' : '') + ' onchange="toggleEventProductSku(this.value,this.checked)"><span class="min-w-0"><span class="block text-sm font-semibold theme-heading">' + escapeHtml(p.name) + '</span><span class="block text-[11px] theme-text-muted">' + escapeHtml(p.sku) + ' · ' + escapeHtml(p.category || 'Chưa phân loại') + '</span></span></label>').join('');
+      document.getElementById('event-selected-count').textContent = eventSelectedSkus.size + ' sản phẩm được chọn';
+    }
+
+    function toggleEventProductSku(sku, checked) {
+      if (checked) eventSelectedSkus.add(sku); else eventSelectedSkus.delete(sku);
+      document.getElementById('event-selected-count').textContent = eventSelectedSkus.size + ' sản phẩm được chọn';
+    }
+
+    function setAllEventProducts(checked) {
+      PRODUCT_CATALOG.filter(p => p.active !== false).forEach(p => checked ? eventSelectedSkus.add(p.sku) : eventSelectedSkus.delete(p.sku));
+      renderEventProductPicker();
+    }
+
+    function closeEventEditor() {
+      document.getElementById('event-editor')?.classList.add('hidden');
+      document.getElementById('event-form-error')?.classList.add('hidden');
+    }
+
+    function resetEventForm() {
+      document.getElementById('event-editor').classList.remove('hidden');
+      document.getElementById('event-editor-title').textContent = 'Tạo sự kiện mới';
+      ['event-id','event-name','event-description','event-discount-value','event-start','event-end'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('event-discount-type').value = 'percent';
+      document.getElementById('event-status').value = 'draft';
+      document.getElementById('event-product-search').value = '';
+      eventSelectedSkus = new Set();
+      renderEventProductPicker();
+      document.getElementById('event-form-error').classList.add('hidden');
+      document.getElementById('event-editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function editAdminEvent(id) {
+      const ev = ADMIN_EVENTS.find(x => x.id === id);
+      if (!ev) return;
+      document.getElementById('event-editor').classList.remove('hidden');
+      document.getElementById('event-editor-title').textContent = 'Chỉnh sửa sự kiện';
+      document.getElementById('event-id').value = ev.id;
+      document.getElementById('event-name').value = ev.name || '';
+      document.getElementById('event-description').value = ev.description || '';
+      document.getElementById('event-discount-type').value = ev.discountType || 'percent';
+      document.getElementById('event-discount-value').value = ev.discountValue || '';
+      document.getElementById('event-status').value = ev.status === 'draft' ? 'draft' : 'scheduled';
+      const localValue = value => { const d = new Date(value); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16); };
+      document.getElementById('event-start').value = localValue(ev.startsAt);
+      document.getElementById('event-end').value = localValue(ev.endsAt);
+      eventSelectedSkus = new Set(ev.productSkus || []);
+      renderEventProductPicker();
+      document.getElementById('event-form-error').classList.add('hidden');
+      document.getElementById('event-editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function duplicateAdminEvent(id) {
+      const ev = ADMIN_EVENTS.find(x => x.id === id);
+      if (!ev) return;
+      editAdminEvent(id);
+      document.getElementById('event-id').value = '';
+      document.getElementById('event-name').value = (ev.name || 'Sự kiện') + ' - Bản sao';
+      document.getElementById('event-status').value = 'draft';
+    }
+
+    async function saveAdminEvent() {
+      const session = getAdminSession();
+      if (!session?.sessionToken) return handleExpiredOrInvalidSession('Phiên đăng nhập đã hết hạn.');
+      const name = document.getElementById('event-name').value.trim();
+      const startsAt = document.getElementById('event-start').value;
+      const endsAt = document.getElementById('event-end').value;
+      const discountType = document.getElementById('event-discount-type').value;
+      const discountValue = Number(document.getElementById('event-discount-value').value);
+      const status = document.getElementById('event-status').value;
+      const error = document.getElementById('event-form-error');
+      const showError = msg => { error.textContent = msg; error.classList.remove('hidden'); };
+      error.classList.add('hidden');
+      if (!name || !startsAt || !endsAt || !Number.isFinite(discountValue) || discountValue <= 0 || !eventSelectedSkus.size) return showError('Vui lòng nhập tên, thời gian, mức giảm hợp lệ và chọn ít nhất một sản phẩm.');
+      if (new Date(endsAt).getTime() <= new Date(startsAt).getTime()) return showError('Thời gian kết thúc phải sau thời gian bắt đầu.');
+      if (discountType === 'percent' && discountValue > 100) return showError('Mức giảm theo phần trăm không được vượt quá 100%.');
+      const btn = document.getElementById('event-save-btn'), old = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang lưu...';
+      try {
+        const res = await postAdminScript({ action:'saveAdminEvent', sessionToken:session.sessionToken, event:{ id:document.getElementById('event-id').value, name, description:document.getElementById('event-description').value.trim(), startsAt:new Date(startsAt).toISOString(), endsAt:new Date(endsAt).toISOString(), discountType, discountValue, status, productSkus:Array.from(eventSelectedSkus) } }, 22000);
+        if (!res || res.status !== 'success' || !res.ok) throw new Error(res?.message || 'Không thể lưu sự kiện.');
+        showAdminToast('Đã lưu sự kiện và kiểm tra xung đột sản phẩm/thời gian.');
+        closeEventEditor();
+        await loadAdminEvents();
+      } catch (err) { showError(err.message || 'Lỗi kết nối máy chủ.'); }
+      finally { btn.disabled = false; btn.innerHTML = old; }
+    }
+
+    async function setAdminEventStatus(id, status) {
+      const session = getAdminSession();
+      if (!session?.sessionToken) return handleExpiredOrInvalidSession('Phiên đăng nhập đã hết hạn.');
+      try {
+        const res = await postAdminScript({ action:'setAdminEventStatus', sessionToken:session.sessionToken, eventId:id, status }, 20000);
+        if (!res || res.status !== 'success' || !res.ok) throw new Error(res?.message || 'Không thể đổi trạng thái sự kiện.');
+        await loadAdminEvents();
+        showAdminToast(status === 'paused' ? 'Đã tạm dừng sự kiện.' : 'Đã kích hoạt lại sự kiện.');
+      } catch (err) { showAdminToast(err.message || 'Lỗi kết nối.', 'error'); }
     }
 
     // ---------------------------------------------------------------------
