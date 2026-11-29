@@ -192,11 +192,11 @@ assert.equal(fixedPromo.totalSaved, 25000);
 
 // Compile every inline JavaScript block to catch syntax errors in both HTML apps.
 function checkInlineScripts(html, filename) {
-  const re = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi;
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
   let match, count = 0;
   while ((match = re.exec(html))) {
     const attrs = match[1] || '';
-    if (/\\bsrc\\s*=/.test(attrs) || /application\\/ld\\+json/i.test(attrs)) continue;
+    if (/\bsrc\s*=/.test(attrs) || /application\/ld\+json/i.test(attrs)) continue;
     new vm.Script(match[2], { filename: filename + '#inline-' + (++count) });
   }
   assert.ok(count > 0, filename + ' should contain inline JavaScript blocks');
