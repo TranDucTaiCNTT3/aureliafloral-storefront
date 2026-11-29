@@ -187,7 +187,7 @@ function doGet(e) {
 
 // Danh sách action chỉ đọc (không tranh ScriptLock toàn cục)
 function isReadOnlyAction_(action) {
-  return action === 'getOrders' || action === 'getCatalog' || action === 'getAdminCatalog' || action === 'validateSession';
+  return action === 'getOrders' || action === 'getCatalog' || action === 'getAdminCatalog' || action === 'validateSession' || action === 'getAdminEvents';
 }
 
 function doPost(e) {
@@ -227,6 +227,8 @@ function doPost(e) {
           return handleGetCatalog_(ss, false);
         case 'getAdminCatalog':
           return handleGetAdminCatalog_(ss, payload);
+        case 'getAdminEvents':
+          return handleGetAdminEvents_(ss, payload);
       }
     }
 
@@ -264,6 +266,10 @@ function doPost(e) {
           return handleUpsertProduct_(ss, payload, 'edit');
         case 'toggleProductActive':
           return handleToggleProductActive_(ss, payload);
+        case 'saveAdminEvent':
+          return handleSaveAdminEvent_(ss, payload);
+        case 'setAdminEventStatus':
+          return handleSetAdminEventStatus_(ss, payload);
         default:
           return jsonResponse_({
             status: 'error',
@@ -285,6 +291,102 @@ function doPost(e) {
       message: err && err.message ? err.message : 'Lỗi nội bộ máy chủ Google Apps Script.'
     });
   }
+}
+
+
+var EVENTS_SHEET_NAME = 'Events';
+var EVENTS_HEADERS = ['Event ID','Tên sự kiện','Mô tả','Bắt đầu','Kết thúc','Loại giảm','Giá trị giảm','Trạng thái','Danh sách SKU JSON','Cập nhật lúc','Cập nhật bởi'];
+
+function getEventsSheet_(ss, createIfMissing) {
+  var sheet = ss.getSheetByName(EVENTS_SHEET_NAME);
+  if (!sheet && createIfMissing) {
+    sheet = ss.insertSheet(EVENTS_SHEET_NAME);
+    sheet.getRange(1,1,1,EVENTS_HEADERS.length).setValues([EVENTS_HEADERS]);
+    sheet.getRange(1,1,1,EVENTS_HEADERS.length).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function readAdminEvents_(ss) {
+  var sheet = getEventsSheet_(ss, false);
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+  var values = sheet.getRange(2,1,sheet.getLastRow()-1,EVENTS_HEADERS.length).getValues();
+  return values.map(function(r) {
+    var skus = [];
+    try { skus = JSON.parse(String(r[8] || '[]')); } catch (e) {}
+    return { id:String(r[0] || ''), name:String(r[1] || ''), description:String(r[2] || ''), startsAt:new Date(r[3]).toISOString(), endsAt:new Date(r[4]).toISOString(), discountType:String(r[5] || 'percent'), discountValue:Number(r[6]) || 0, status:String(r[7] || 'draft'), productSkus:Array.isArray(skus) ? skus : [] };
+  }).filter(function(ev) { return ev.id && ev.name; });
+}
+
+function handleGetAdminEvents_(ss, payload) {
+  var auth = verifyActiveSession_(ss, String(payload.sessionToken || '').trim());
+  if (!auth.valid) return jsonResponse_({ status:'error', ok:false, code:'SESSION_EXPIRED', message:auth.message });
+  return jsonResponse_({ status:'success', ok:true, events:readAdminEvents_(ss) });
+}
+
+function validateEventPayload_(ev) {
+  if (!ev || typeof ev !== 'object') throw new Error('Thiếu dữ liệu sự kiện.');
+  var name = sanitizeText_(ev.name);
+  var start = new Date(ev.startsAt).getTime(), end = new Date(ev.endsAt).getTime();
+  var type = String(ev.discountType || 'percent');
+  var value = Number(ev.discountValue);
+  var status = String(ev.status || 'draft');
+  var skus = Array.isArray(ev.productSkus) ? ev.productSkus.map(function(s){ return String(s || '').trim().toUpperCase(); }).filter(Boolean) : [];
+  if (!name || name.length > 100) throw new Error('Tên sự kiện không hợp lệ (tối đa 100 ký tự).');
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) throw new Error('Khoảng thời gian sự kiện không hợp lệ.');
+  if (type !== 'percent' && type !== 'fixed') throw new Error('Loại giảm giá không hợp lệ.');
+  if (!Number.isFinite(value) || value <= 0 || (type === 'percent' && value > 100)) throw new Error('Mức giảm giá không hợp lệ.');
+  if (['draft','scheduled'].indexOf(status) === -1) throw new Error('Trạng thái lưu không hợp lệ.');
+  if (!skus.length || skus.length > 500 || skus.some(function(s){ return !/^[A-Z0-9_-]{2,32}$/.test(s); })) throw new Error('Danh sách SKU không hợp lệ.');
+  return { id:String(ev.id || '').trim(), name:name, description:sanitizeText_(ev.description || '').slice(0,500), startsAt:new Date(start), endsAt:new Date(end), discountType:type, discountValue:value, status:status, productSkus:Array.from(new Set(skus)) };
+}
+
+function assertNoEventProductConflict_(events, candidate) {
+  if (candidate.status === 'draft') return;
+  var start = candidate.startsAt.getTime(), end = candidate.endsAt.getTime();
+  for (var i=0;i<events.length;i++) {
+    var other=events[i];
+    if (other.id === candidate.id || other.status === 'draft' || other.status === 'paused') continue;
+    var otherStart=new Date(other.startsAt).getTime(), otherEnd=new Date(other.endsAt).getTime();
+    if (start > otherEnd || end < otherStart) continue;
+    var overlap=candidate.productSkus.filter(function(sku){ return (other.productSkus || []).indexOf(sku)!==-1; });
+    if (overlap.length) throw new Error('Trùng sản phẩm và thời gian với sự kiện "'+other.name+'". SKU bị trùng: '+overlap.join(', ')+'. Hãy đổi lịch hoặc bỏ các sản phẩm này.');
+  }
+}
+
+function handleSaveAdminEvent_(ss, payload) {
+  var auth=verifyActiveSession_(ss,String(payload.sessionToken || '').trim());
+  if (!auth.valid) return jsonResponse_({status:'error',ok:false,code:'SESSION_EXPIRED',message:auth.message});
+  var candidate=validateEventPayload_(payload.event);
+  var events=readAdminEvents_(ss);
+  assertNoEventProductConflict_(events,candidate);
+  var sheet=getEventsSheet_(ss,true);
+  var rowIndex=-1;
+  for (var i=0;i<events.length;i++) if (events[i].id===candidate.id) { rowIndex=i+2; break; }
+  if (!candidate.id) candidate.id=Utilities.getUuid();
+  var row=[candidate.id,candidate.name,candidate.description,candidate.startsAt,candidate.endsAt,candidate.discountType,candidate.discountValue,candidate.status,JSON.stringify(candidate.productSkus),new Date(),auth.adminId || 'admin'];
+  if (rowIndex>0) sheet.getRange(rowIndex,1,1,EVENTS_HEADERS.length).setValues([row]);
+  else sheet.appendRow(row);
+  appendAdminLog_(ss,'Lưu sự kiện',candidate.id,'Lưu '+candidate.name+'; '+candidate.productSkus.length+' SKU');
+  return jsonResponse_({status:'success',ok:true,eventId:candidate.id});
+}
+
+function handleSetAdminEventStatus_(ss, payload) {
+  var auth=verifyActiveSession_(ss,String(payload.sessionToken || '').trim());
+  if (!auth.valid) return jsonResponse_({status:'error',ok:false,code:'SESSION_EXPIRED',message:auth.message});
+  var id=String(payload.eventId || '').trim(), status=String(payload.status || '').trim();
+  if (!id || ['paused','scheduled'].indexOf(status)===-1) throw new Error('Trạng thái sự kiện không hợp lệ.');
+  var events=readAdminEvents_(ss), ev=events.find(function(x){return x.id===id;});
+  if (!ev) throw new Error('Không tìm thấy sự kiện cần cập nhật.');
+  if (status==='scheduled') {
+    var candidate=validateEventPayload_({id:ev.id,name:ev.name,description:ev.description,startsAt:ev.startsAt,endsAt:ev.endsAt,discountType:ev.discountType,discountValue:ev.discountValue,status:status,productSkus:ev.productSkus});
+    assertNoEventProductConflict_(events,candidate);
+  }
+  var sheet=getEventsSheet_(ss,false);
+  for (var r=2;r<=sheet.getLastRow();r++) if (String(sheet.getRange(r,1).getValue())===id) { sheet.getRange(r,8).setValue(status); sheet.getRange(r,10).setValue(new Date()); break; }
+  appendAdminLog_(ss,'Đổi trạng thái sự kiện',id,'Trạng thái: '+status);
+  return jsonResponse_({status:'success',ok:true});
 }
 
 // =====================================================================
