@@ -164,4 +164,45 @@ assert.doesNotThrow(() => sandbox.assertNoEventProductConflict_([
     endsAt:'2026-12-15T00:00:00.000Z', productSkus:['HL-02'] }
 ], normalizedEvent));
 
-console.log('Aurelia regression checks passed: legacy four-SKU BF, Admin event UI/API, server-side event validation and overlap protection, no-stacking, exclusions, and manual-order validation.');
+// Exercise live Admin-managed event pricing (percentage and fixed-amount modes).
+sandbox.getEventsSheet_ = () => ({ exists:true });
+sandbox.readAdminEvents_ = () => [{
+  id:'evt-live', name:'Demo campaign', status:'scheduled',
+  startsAt:new Date(Date.now()-60000).toISOString(),
+  endsAt:new Date(Date.now()+60000).toISOString(),
+  discountType:'percent', discountValue:20, productSkus:['HL-01']
+}];
+const dynamicPromo = calculate([{ sku:'HL-01', qty:1 }]);
+assert.equal(dynamicPromo.valid, true);
+assert.equal(dynamicPromo.subtotal, 80000, 'active Admin event must apply its configured 20% price reduction');
+assert.equal(dynamicPromo.totalSaved, 20000);
+assert.equal(dynamicPromo.discount, 0, 'Admin event discount must not stack with ordinary threshold discount');
+const dynamicExcluded = calculate([{ sku:'HL-05', qty:1 }]);
+assert.equal(dynamicExcluded.subtotal, 3000000, 'SKU outside the event must keep its original price');
+assert.equal(dynamicExcluded.totalSaved, 0);
+sandbox.readAdminEvents_ = () => [{
+  id:'evt-fixed', name:'Fixed demo campaign', status:'scheduled',
+  startsAt:new Date(Date.now()-60000).toISOString(),
+  endsAt:new Date(Date.now()+60000).toISOString(),
+  discountType:'fixed', discountValue:25000, productSkus:['HL-02']
+}];
+const fixedPromo = calculate([{ sku:'HL-02', qty:1 }]);
+assert.equal(fixedPromo.subtotal, 95000, 'fixed-amount campaign must reduce the unit price by its configured amount');
+assert.equal(fixedPromo.totalSaved, 25000);
+
+// Compile every inline JavaScript block to catch syntax errors in both HTML apps.
+function checkInlineScripts(html, filename) {
+  const re = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi;
+  let match, count = 0;
+  while ((match = re.exec(html))) {
+    const attrs = match[1] || '';
+    if (/\\bsrc\\s*=/.test(attrs) || /application\\/ld\\+json/i.test(attrs)) continue;
+    new vm.Script(match[2], { filename: filename + '#inline-' + (++count) });
+  }
+  assert.ok(count > 0, filename + ' should contain inline JavaScript blocks');
+  return count;
+}
+checkInlineScripts(storefront, 'index.html');
+checkInlineScripts(admin, 'admin.html');
+
+console.log('Aurelia regression checks passed: legacy BF allowlist, dynamic Admin event pricing (percent/fixed), overlap protection, frontend UI, no-stacking, exclusions, manual-order validation, and inline JS syntax.');
