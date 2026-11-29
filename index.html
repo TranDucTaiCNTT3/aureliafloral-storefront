@@ -5100,11 +5100,13 @@
 
     function syncSeasonalEventVisibility() {
       const config = SHOP_CONFIG.blackFriday || {};
-      const isEnabled = config.enabled !== false;
+      const activeEvents = Array.isArray(SHOP_CONFIG.promotionEvents) ? SHOP_CONFIG.promotionEvents : [];
+      const isEnabled = SHOP_CONFIG.promotionSystemEnabled
+        ? activeEvents.length > 0
+        : config.enabled !== false && isBlackFridayActive();
       const heroEl = document.getElementById('hero-section');
       const bannerEl = document.getElementById('black-friday-banner');
       const offerSectionEl = document.getElementById('black-friday-offer');
-
       if (heroEl) heroEl.classList.toggle('has-seasonal-banner', isEnabled);
       if (bannerEl) bannerEl.classList.toggle('hidden', !isEnabled);
       if (offerSectionEl) offerSectionEl.classList.toggle('hidden', !isEnabled);
@@ -5114,6 +5116,31 @@
     function renderBlackFridayOffer() {
       if (!syncSeasonalEventVisibility()) return;
       const config = SHOP_CONFIG.blackFriday || {};
+      if (SHOP_CONFIG.promotionSystemEnabled) {
+        const activeEvents = Array.isArray(SHOP_CONFIG.promotionEvents) ? SHOP_CONFIG.promotionEvents : [];
+        const headingEl = document.getElementById('seasonal-offer-heading');
+        const descEl = document.getElementById('seasonal-offer-desc');
+        const ctaEl = document.getElementById('seasonal-banner-cta');
+        const grid = document.getElementById('black-friday-product-grid');
+        const event = activeEvents[0];
+        if (!event) return;
+        const offerText = event.discountType === 'fixed'
+          ? 'Giảm ' + formatVnd(event.discountValue)
+          : 'Giảm ' + Number(event.discountValue) + '%';
+        if (headingEl) headingEl.textContent = event.name;
+        if (descEl) descEl.innerHTML = '<span data-bf-offer>' + escapeHtml(offerText) + '</span> — ' + escapeHtml(event.description || 'Ưu đãi dành cho các sản phẩm được lựa chọn.');
+        if (ctaEl) ctaEl.innerHTML = 'Xem ưu đãi <i class="fa-solid fa-arrow-right"></i>';
+        if (grid) {
+          const selected = new Set(activeEvents.flatMap(ev => ev.productSkus || []));
+          const products = SHOP_CONFIG.products.filter(p => selected.has(String(p.sku || '').toUpperCase()));
+          grid.innerHTML = products.map(p => {
+            const productEvent = activeEvents.find(ev => (ev.productSkus || []).includes(String(p.sku || '').toUpperCase())) || event;
+            const text = productEvent.discountType === 'fixed' ? 'Giảm ' + formatVnd(productEvent.discountValue) : 'Giảm ' + Number(productEvent.discountValue) + '%';
+            return '<article class="bf-product-card"><a href="#san-pham" onclick="event.preventDefault(); openProductDetail(\'' + escapeHtml(p.id) + '\')" aria-label="Xem chi tiết ' + escapeHtml(p.name) + '"><div class="bf-product-media"><img src="' + escapeHtml(p.image) + '" loading="lazy" decoding="async" alt="' + escapeHtml(p.name) + '"></div><div class="bf-product-content"><span class="bf-product-sku">' + escapeHtml(p.sku) + ' · ' + escapeHtml(p.categoryLabel || '') + '</span><h3>' + escapeHtml(p.name) + '</h3><p>' + escapeHtml(p.desc || '') + '</p><span class="bf-product-offer" data-bf-offer>' + escapeHtml(text) + '</span><span class="bf-product-link">Xem mẫu <i class="fa-solid fa-arrow-right"></i></span></div></a></article>';
+          }).join('');
+        }
+        return;
+      }
       const headingEl = document.getElementById('seasonal-offer-heading');
       const descEl = document.getElementById('seasonal-offer-desc');
       const ctaEl = document.getElementById('seasonal-banner-cta');
