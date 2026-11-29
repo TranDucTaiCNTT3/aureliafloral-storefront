@@ -126,9 +126,9 @@ const storefront = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'
 const eligibilityStart = storefront.indexOf('function isProductEligibleForBlackFriday(product)');
 assert.notEqual(eligibilityStart, -1, 'storefront must define the BF eligibility function');
 const eligibilityBlock = storefront.slice(eligibilityStart, eligibilityStart + 900);
-assert.match(eligibilityBlock, /config\\.eligibleSkus/);
-assert.match(eligibilityBlock, /eligibleSkus\\.includes\\(sku\\)/);
-assert.doesNotMatch(eligibilityBlock, /return true;\\s*\\}/, 'eligibility must not fall back to unconditional true');
+assert.match(eligibilityBlock, /config\.eligibleSkus/);
+assert.match(eligibilityBlock, /eligibleSkus\.includes\(sku\)/);
+assert.doesNotMatch(eligibilityBlock, /return true;\s*\}/, 'eligibility must not fall back to unconditional true');
 assert.match(storefront, /Giảm 30% cho 4 mẫu hoa được chọn/);
 
 console.log('V13.2.1 regression checks passed: exact four-SKU BF allowlist, frontend eligibility, no-stacking, exclusions, and manual-order validation.');
