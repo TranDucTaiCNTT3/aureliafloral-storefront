@@ -5101,8 +5101,10 @@
     function syncSeasonalEventVisibility() {
       const config = SHOP_CONFIG.blackFriday || {};
       const activeEvents = Array.isArray(SHOP_CONFIG.promotionEvents) ? SHOP_CONFIG.promotionEvents : [];
+      const now = Date.now();
+      const hasLiveAdminEvent = activeEvents.some(ev => now >= new Date(ev.startsAt).getTime() && now <= new Date(ev.endsAt).getTime());
       const isEnabled = SHOP_CONFIG.promotionSystemEnabled
-        ? activeEvents.length > 0
+        ? hasLiveAdminEvent
         : config.enabled !== false && isBlackFridayActive();
       const heroEl = document.getElementById('hero-section');
       const bannerEl = document.getElementById('black-friday-banner');
@@ -5184,7 +5186,17 @@
 
     function updateBlackFridayCountdown() {
       if (!syncSeasonalEventVisibility()) return;
-      const config = SHOP_CONFIG.blackFriday || {};
+      const legacyConfig = SHOP_CONFIG.blackFriday || {};
+      const activeAdminEvents = Array.isArray(SHOP_CONFIG.promotionEvents) ? SHOP_CONFIG.promotionEvents : [];
+      const adminEvent = SHOP_CONFIG.promotionSystemEnabled ? activeAdminEvents[0] : null;
+      const config = adminEvent ? {
+        ...legacyConfig,
+        eventName: adminEvent.name,
+        startsAt: adminEvent.startsAt,
+        endsAt: adminEvent.endsAt,
+        offerText: adminEvent.discountType === 'fixed' ? 'Giảm ' + formatVnd(adminEvent.discountValue) : 'Giảm ' + Number(adminEvent.discountValue) + '%',
+        dateLabel: new Date(adminEvent.startsAt).toLocaleDateString('vi-VN') + ' — ' + new Date(adminEvent.endsAt).toLocaleDateString('vi-VN')
+      } : legacyConfig;
       const now = Date.now();
       const startAt = new Date(config.startsAt).getTime();
       const endAt = new Date(config.endsAt).getTime();
