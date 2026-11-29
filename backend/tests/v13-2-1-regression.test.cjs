@@ -130,7 +130,6 @@ assert.match(storefront, /BLACK_FRIDAY_ELIGIBLE_SKUS\s*=\s*new Set\(\['HL-01',\s
 assert.match(storefront, /function getActivePromotionForProduct\(product\)/);
 assert.match(storefront, /SHOP_CONFIG\.promotionSystemEnabled/);
 assert.match(storefront, /function calculatePromotionPrice\(basePriceNumber, promotion\)/);
-assert.match(storefront, /action:\s*'saveAdminEvent'/);
 assert.match(storefront, /promotionEvents:\s*\[\]/);
 assert.match(storefront, /Giảm 30% cho 4 mẫu hoa được chọn/);
 
@@ -139,6 +138,7 @@ const admin = fs.readFileSync(path.join(__dirname, '..', '..', 'admin.html'), 'u
 assert.match(admin, /data-nav="events"/);
 assert.match(admin, /id="workspace-view-events"/);
 assert.match(admin, /function saveAdminEvent\(\)/);
+assert.match(admin, /action:\s*'saveAdminEvent'/);
 assert.match(admin, /action:\s*'getAdminEvents'/);
 assert.match(admin, /action:\s*'setAdminEventStatus'/);
 
