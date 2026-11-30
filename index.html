@@ -5800,10 +5800,10 @@
 
       let discountRate = 0;
       let discountLabel = '';
-      const hasBlackFridayItems = detailedItems.some(item => item.isBfDiscount);
+      const hasPromotionalItems = detailedItems.some(item => item.isPromotionDiscount);
 
-      // Không cộng dồn Black Friday với chiết khấu theo ngưỡng đơn hàng.
-      if (!hasBlackFridayItems) {
+      // Không cộng dồn ưu đãi sự kiện với chiết khấu bậc thang theo ngưỡng đơn hàng.
+      if (!hasPromotionalItems) {
         if (pricingMode === 'wholesale') {
           if (subtotal >= 10000000) {
             discountRate = 0.10;
