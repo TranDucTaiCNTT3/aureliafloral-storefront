@@ -1894,7 +1894,7 @@ function recalculateOrderOnServer_(ss, opts) {
   var isBfActive = isBlackFridayActiveServer_();
   var subtotal = 0;
   var totalBfSaved = 0;
-  var hasBlackFridayItems = false;
+  var hasPromotionalItems = false;
   var normalizedItems = [];
   var expandedTiers = [];
 
@@ -1921,7 +1921,7 @@ function recalculateOrderOnServer_(ss, opts) {
     subtotal += lineTotal;
     totalBfSaved += lineSaved;
     var isBfDiscount = isBlackFridayCampaignEvent_(activePromotion) && bfCalc.isDiscounted;
-    if (isBfDiscount) hasBlackFridayItems = true;
+    if (bfCalc.isDiscounted) hasPromotionalItems = true;
 
     normalizedItems.push({
       sku: prod.sku,
@@ -1954,9 +1954,8 @@ function recalculateOrderOnServer_(ss, opts) {
 
   var discountRate = 0;
 
-  // Chỉ Black Friday không cộng dồn với chiết khấu bậc thang.
-  // Các chiến dịch mùa vụ khác không bị nhận nhầm là Black Friday.
-  if (!hasBlackFridayItems) {
+  // Ưu đãi sự kiện không cộng dồn với chiết khấu bậc thang theo ngưỡng đơn hàng.
+  if (!hasPromotionalItems) {
     if (isWholesale) {
       if (subtotal >= 10000000) discountRate = 0.10;
       else if (subtotal >= 5000000) discountRate = 0.05;
