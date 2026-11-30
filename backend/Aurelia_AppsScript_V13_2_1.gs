@@ -187,7 +187,7 @@ function doGet(e) {
 
 // Danh sách action chỉ đọc (không tranh ScriptLock toàn cục)
 function isReadOnlyAction_(action) {
-  return action === 'getOrders' || action === 'getCatalog' || action === 'getAdminCatalog' || action === 'validateSession' || action === 'getAdminEvents';
+  return action === 'getOrders' || action === 'getCatalog' || action === 'getAdminCatalog' || action === 'validateSession' || action === 'getAdminEvents' || action === 'inspectEventsSchema';
 }
 
 function doPost(e) {
@@ -229,6 +229,8 @@ function doPost(e) {
           return handleGetAdminCatalog_(ss, payload);
         case 'getAdminEvents':
           return handleGetAdminEvents_(ss, payload);
+        case 'inspectEventsSchema':
+          return handleInspectEventsSchema_(ss, payload);
       }
     }
 
@@ -270,6 +272,8 @@ function doPost(e) {
           return handleSaveAdminEvent_(ss, payload);
         case 'setAdminEventStatus':
           return handleSetAdminEventStatus_(ss, payload);
+        case 'applyEventsSchemaMigration':
+          return handleApplyEventsSchemaMigration_(ss, payload);
         default:
           return jsonResponse_({
             status: 'error',
@@ -295,52 +299,192 @@ function doPost(e) {
 
 
 var EVENTS_SHEET_NAME = 'Events';
-var EVENTS_HEADERS = ['Event ID','Tên sự kiện','Mô tả','Bắt đầu','Kết thúc','Loại giảm','Giá trị giảm','Trạng thái','Danh sách SKU JSON','Cập nhật lúc','Cập nhật bởi'];
+var EVENTS_BASE_HEADERS = ['Event ID','Tên sự kiện','Mô tả','Bắt đầu','Kết thúc','Loại giảm','Giá trị giảm','Trạng thái','Danh sách SKU JSON','Cập nhật lúc','Cập nhật bởi'];
+var EVENTS_CAMPAIGN_HEADERS = ['Theme ID','Hero Image','Decor Image'];
+var EVENTS_HEADERS = EVENTS_BASE_HEADERS.concat(EVENTS_CAMPAIGN_HEADERS);
+var EVENT_THEME_IDS_ = ['black-friday','tet','valentine','march-8','october-20','christmas','summer','signature'];
+var BLACK_FRIDAY_ALLOWED_SKUS_ = ['HL-01','HL-02','HL-03','HL-04'];
 
-function getEventsSheet_(ss, createIfMissing) {
-  var sheet = ss.getSheetByName(EVENTS_SHEET_NAME);
-  if (!sheet && createIfMissing) {
+function getEventsSheet_(ss) {
+  return ss ? ss.getSheetByName(EVENTS_SHEET_NAME) : null;
+}
+
+function eventHeaderValues_(sheet) {
+  var lastColumn = Math.max(0, Number(sheet.getLastColumn()) || 0);
+  if (!lastColumn) return [];
+  return sheet.getRange(1,1,1,lastColumn).getValues()[0].map(function(value) { return String(value || '').trim(); });
+}
+
+function eventSchemaFingerprint_(sheet, headers, lastRow, lastColumn) {
+  return JSON.stringify({ sheetId:sheet && sheet.getSheetId ? sheet.getSheetId() : null, lastRow:lastRow || 0, lastColumn:lastColumn || 0, headers:headers || [] });
+}
+
+function inspectEventsSchema_(ss) {
+  var sheet = getEventsSheet_(ss);
+  if (!sheet) {
+    return { sheetExists:false, sheetName:EVENTS_SHEET_NAME, action:'create', safeToApply:true, currentHeaders:[], missingBaseHeaders:[], missingCampaignHeaders:EVENTS_CAMPAIGN_HEADERS.slice(), lastRow:0, lastColumn:0, fingerprint:'missing', preservesLegacyBlackFriday:true, message:'Migration chỉ tạo tab Events sau khi được xác nhận; cấu hình Black Friday cũ vẫn được đọc riêng.' };
+  }
+  var headers = eventHeaderValues_(sheet);
+  var lastRow = Math.max(0, Number(sheet.getLastRow()) || 0);
+  var lastColumn = Math.max(0, Number(sheet.getLastColumn()) || 0);
+  var nonEmptyHeaders = headers.filter(Boolean);
+  var duplicates = nonEmptyHeaders.filter(function(value, index) { return nonEmptyHeaders.indexOf(value) !== index; });
+  var missingBase = EVENTS_BASE_HEADERS.filter(function(header) { return headers.indexOf(header) === -1; });
+  var missingCampaign = EVENTS_CAMPAIGN_HEADERS.filter(function(header) { return headers.indexOf(header) === -1; });
+  var blank = nonEmptyHeaders.length === 0;
+  var safe = false;
+  var action = 'blocked';
+  var message = '';
+
+  if (duplicates.length) {
+    message = 'Không thể migration an toàn vì hàng tiêu đề có tên cột trùng: ' + Array.from(new Set(duplicates)).join(', ') + '.';
+  } else if (blank && lastRow <= 1) {
+    safe = true;
+    action = 'initialize-empty';
+    message = 'Tab Events đang trống; có thể ghi hàng tiêu đề chuẩn mà không đụng tới dữ liệu sự kiện.';
+  } else if (missingBase.length) {
+    message = 'Không thể tự migration vì thiếu cột nền: ' + missingBase.join(', ') + '. Không có dữ liệu nào bị thay đổi.';
+  } else if (missingCampaign.length) {
+    safe = true;
+    action = 'append-columns';
+    message = 'Có thể nối thêm ba cột campaign ở cuối hàng tiêu đề; các cột và dữ liệu đang có sẽ được giữ nguyên.';
+  } else {
+    safe = true;
+    action = 'up-to-date';
+    message = 'Schema đã có đủ trường campaign; không cần thay đổi.';
+  }
+
+  return { sheetExists:true, sheetName:EVENTS_SHEET_NAME, action:action, safeToApply:safe, currentHeaders:headers, missingBaseHeaders:missingBase, missingCampaignHeaders:missingCampaign, duplicateHeaders:Array.from(new Set(duplicates)), lastRow:lastRow, lastColumn:lastColumn, fingerprint:eventSchemaFingerprint_(sheet,headers,lastRow,lastColumn), preservesLegacyBlackFriday:true, message:message };
+}
+
+function getEventHeaderMap_(sheet, requireCampaignFields) {
+  if (!sheet) return null;
+  var headers = eventHeaderValues_(sheet);
+  var map = {};
+  headers.forEach(function(header, index) {
+    if (!header) return;
+    if (Object.prototype.hasOwnProperty.call(map,header)) throw new Error('Schema Events có tiêu đề trùng: ' + header + '. Hãy chạy kiểm tra migration trước khi sửa sự kiện.');
+    map[header] = index + 1;
+  });
+  var missingBase = EVENTS_BASE_HEADERS.filter(function(header) { return !map[header]; });
+  if (missingBase.length) throw new Error('Schema Events thiếu cột nền: ' + missingBase.join(', ') + '. Dữ liệu chưa được thay đổi.');
+  if (requireCampaignFields) {
+    var missingCampaign = EVENTS_CAMPAIGN_HEADERS.filter(function(header) { return !map[header]; });
+    if (missingCampaign.length) throw new Error('Thiếu ba cột campaign (' + missingCampaign.join(', ') + '). Hãy kiểm tra preflight và áp dụng migration có kiểm soát trước khi lưu.');
+  }
+  return map;
+}
+
+function applyEventsSchemaMigration_(ss, fingerprint) {
+  var plan = inspectEventsSchema_(ss);
+  if (!plan.safeToApply) throw new Error(plan.message || 'Schema Events không thể migration an toàn.');
+  if (String(fingerprint || '') !== plan.fingerprint) throw new Error('Schema hoặc số dòng đã thay đổi sau lần kiểm tra. Hãy chạy preflight lại; migration chưa được áp dụng.');
+  if (plan.action === 'up-to-date') return plan;
+
+  var sheet;
+  if (plan.action === 'create') {
+    if (getEventsSheet_(ss)) throw new Error('Tab Events vừa được tạo bởi một thao tác khác. Hãy chạy preflight lại.');
     sheet = ss.insertSheet(EVENTS_SHEET_NAME);
     sheet.getRange(1,1,1,EVENTS_HEADERS.length).setValues([EVENTS_HEADERS]);
     sheet.getRange(1,1,1,EVENTS_HEADERS.length).setFontWeight('bold');
     sheet.setFrozenRows(1);
+  } else {
+    sheet = getEventsSheet_(ss);
+    if (!sheet) throw new Error('Tab Events không còn tồn tại. Hãy chạy preflight lại.');
+    if (plan.action === 'initialize-empty') {
+      sheet.getRange(1,1,1,EVENTS_HEADERS.length).setValues([EVENTS_HEADERS]);
+      sheet.getRange(1,1,1,EVENTS_HEADERS.length).setFontWeight('bold');
+      sheet.setFrozenRows(1);
+    } else if (plan.action === 'append-columns') {
+      var missing = plan.missingCampaignHeaders;
+      sheet.getRange(1,plan.lastColumn + 1,1,missing.length).setValues([missing]);
+      sheet.getRange(1,plan.lastColumn + 1,1,missing.length).setFontWeight('bold');
+    }
   }
-  return sheet;
+  return inspectEventsSchema_(ss);
+}
+
+function handleInspectEventsSchema_(ss, payload) {
+  var auth = verifyActiveSession_(ss, String(payload.sessionToken || '').trim());
+  if (!auth.valid) return jsonResponse_({status:'error',ok:false,code:'SESSION_EXPIRED',message:auth.message});
+  return jsonResponse_({status:'success',ok:true,preflight:inspectEventsSchema_(ss)});
+}
+
+function handleApplyEventsSchemaMigration_(ss, payload) {
+  var auth = verifyActiveSession_(ss, String(payload.sessionToken || '').trim());
+  if (!auth.valid) return jsonResponse_({status:'error',ok:false,code:'SESSION_EXPIRED',message:auth.message});
+  if (payload.confirmMigration !== true) throw new Error('Cần xác nhận migration sau khi xem kết quả preflight.');
+  var result = applyEventsSchemaMigration_(ss, String(payload.fingerprint || ''));
+  return jsonResponse_({status:'success',ok:true,preflight:result,message:'Migration hoàn tất; dữ liệu và cấu hình Black Friday cũ được giữ nguyên.'});
+}
+
+function isoEventDate_(value) {
+  var date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString();
 }
 
 function readAdminEvents_(ss) {
-  var sheet = getEventsSheet_(ss, false);
+  var sheet = getEventsSheet_(ss);
   if (!sheet || sheet.getLastRow() <= 1) return [];
-  var values = sheet.getRange(2,1,sheet.getLastRow()-1,EVENTS_HEADERS.length).getValues();
-  return values.map(function(r) {
+  var map = getEventHeaderMap_(sheet, false);
+  var rowCount = sheet.getLastRow() - 1;
+  var lastColumn = Math.max(sheet.getLastColumn(), Math.max.apply(null, Object.keys(map).map(function(key){ return map[key]; })));
+  var values = sheet.getRange(2,1,rowCount,lastColumn).getValues();
+  return values.map(function(row) {
     var skus = [];
-    try { skus = JSON.parse(String(r[8] || '[]')); } catch (e) {}
-    return { id:String(r[0] || ''), name:String(r[1] || ''), description:String(r[2] || ''), startsAt:new Date(r[3]).toISOString(), endsAt:new Date(r[4]).toISOString(), discountType:String(r[5] || 'percent'), discountValue:Number(r[6]) || 0, status:String(r[7] || 'draft'), productSkus:Array.isArray(skus) ? skus : [] };
+    try { skus = JSON.parse(String(row[map['Danh sách SKU JSON'] - 1] || '[]')); } catch (e) {}
+    var themeColumn = map['Theme ID'];
+    var heroColumn = map['Hero Image'];
+    var decorColumn = map['Decor Image'];
+    return {
+      id:String(row[map['Event ID'] - 1] || ''),
+      name:String(row[map['Tên sự kiện'] - 1] || ''),
+      description:String(row[map['Mô tả'] - 1] || ''),
+      startsAt:isoEventDate_(row[map['Bắt đầu'] - 1]),
+      endsAt:isoEventDate_(row[map['Kết thúc'] - 1]),
+      discountType:String(row[map['Loại giảm'] - 1] || 'percent'),
+      discountValue:Number(row[map['Giá trị giảm'] - 1]) || 0,
+      status:String(row[map['Trạng thái'] - 1] || 'draft'),
+      productSkus:Array.isArray(skus) ? skus : [],
+      themeId:themeColumn ? String(row[themeColumn - 1] || 'signature') : 'signature',
+      heroImage:heroColumn ? String(row[heroColumn - 1] || '') : '',
+      decorImage:decorColumn ? String(row[decorColumn - 1] || '') : ''
+    };
   }).filter(function(ev) { return ev.id && ev.name; });
 }
 
+function getLegacyBlackFridayEvent_(requireActive) {
+  var bf = CONFIG.BLACK_FRIDAY || {};
+  if (bf.enabled === false) return null;
+  var starts = new Date(bf.startsAt).getTime();
+  var ends = new Date(bf.endsAt).getTime();
+  var now = Date.now();
+  if (!Number.isFinite(starts) || !Number.isFinite(ends) || ends <= starts) return null;
+  if (requireActive && (now < starts || now > ends)) return null;
+  var allow = {};
+  BLACK_FRIDAY_ALLOWED_SKUS_.forEach(function(sku) { allow[sku] = true; });
+  var skus = (Array.isArray(bf.eligibleSkus) ? bf.eligibleSkus : []).map(function(sku) { return String(sku || '').trim().toUpperCase(); }).filter(function(sku,index,list) { return allow[sku] && list.indexOf(sku) === index; });
+  if (!skus.length) return null;
+  return { id:'legacy-black-friday', name:String(bf.eventName || 'BLACK FRIDAY'), description:'Ưu đãi Black Friday dành riêng cho bốn mẫu hoa được chọn.', startsAt:new Date(starts).toISOString(), endsAt:new Date(ends).toISOString(), discountType:'percent', discountValue:(Number(bf.discountRate) || 0.30) * 100, status:'scheduled', productSkus:skus, themeId:'black-friday', heroImage:'', decorImage:'' };
+}
 
 function getActivePromotionsMap_(ss) {
   var map = {};
-  var eventsSheet = getEventsSheet_(ss, false);
+  var legacy = getLegacyBlackFridayEvent_(true);
+  if (legacy) legacy.productSkus.forEach(function(sku) { map[String(sku).toUpperCase()] = legacy; });
+  var sheet = getEventsSheet_(ss);
+  if (!sheet) return map;
   var now = Date.now();
-  if (eventsSheet) {
-    var events = readAdminEvents_(ss);
-    for (var i=0;i<events.length;i++) {
-      var ev=events[i];
-      if (ev.status !== 'scheduled') continue;
-      if (now < new Date(ev.startsAt).getTime() || now > new Date(ev.endsAt).getTime()) continue;
-      (ev.productSkus || []).forEach(function(sku) { map[String(sku).toUpperCase()] = ev; });
-    }
-    return map;
-  }
-  // Tương thích ngược cho cấu hình Black Friday cũ trước khi tạo tab Events.
-  if (isBlackFridayActiveServer_() && CONFIG.BLACK_FRIDAY) {
-    (CONFIG.BLACK_FRIDAY.eligibleSkus || []).forEach(function(sku) {
-      map[String(sku).toUpperCase()] = {
-        id:'legacy-black-friday', name:CONFIG.BLACK_FRIDAY.eventName || 'BLACK FRIDAY',
-        discountType:'percent', discountValue:(CONFIG.BLACK_FRIDAY.discountRate || 0.30) * 100
-      };
+  var events = readAdminEvents_(ss);
+  for (var i=0;i<events.length;i++) {
+    var ev = events[i];
+    if (ev.status !== 'scheduled') continue;
+    if (now < new Date(ev.startsAt).getTime() || now > new Date(ev.endsAt).getTime()) continue;
+    var eligibleSkus = ev.productSkus || [];
+    if (isBlackFridayCampaignEvent_(ev)) eligibleSkus = eligibleSkus.filter(function(sku) { return BLACK_FRIDAY_ALLOWED_SKUS_.indexOf(String(sku).toUpperCase()) !== -1; });
+    eligibleSkus.forEach(function(sku) {
+      var key = String(sku).toUpperCase();
+      if (!Object.prototype.hasOwnProperty.call(map,key)) map[key] = ev;
     });
   }
   return map;
@@ -356,22 +500,56 @@ function calculateEventPromotionPriceServer_(basePrice, promotion) {
   return {unitPrice:finalPrice,isDiscounted:discount>0,discountAmount:discount,discountRate:base>0?discount/base:0,promotionId:promotion.id,promotionName:promotion.name};
 }
 
+function isBlackFridayCampaignEvent_(event) {
+  var themeId = String(event && event.themeId || '');
+  var name = String(event && event.name || '').toLowerCase().replace(/[–—]/g, '-');
+  return themeId === 'black-friday' || /black\s*-?\s*friday|blackfriday/.test(name);
+}
+
 function getPublicActivePromotions_(ss) {
-  var sheet=getEventsSheet_(ss,false);
+  var sheet = getEventsSheet_(ss);
   if (!sheet) return {enabled:false,events:[]};
-  var now=Date.now();
-  var events=readAdminEvents_(ss).filter(function(ev){
-    return ev.status==='scheduled' && now>=new Date(ev.startsAt).getTime() && now<=new Date(ev.endsAt).getTime();
-  }).map(function(ev){
-    return {id:ev.id,name:ev.name,description:ev.description,startsAt:ev.startsAt,endsAt:ev.endsAt,discountType:ev.discountType,discountValue:ev.discountValue,productSkus:ev.productSkus};
+  var now = Date.now();
+  var legacy = getLegacyBlackFridayEvent_(true);
+  var reserved = {};
+  var result = [];
+  if (legacy) {
+    legacy.productSkus.forEach(function(sku) { reserved[String(sku).toUpperCase()] = true; });
+    result.push(legacy);
+  }
+  var events = readAdminEvents_(ss);
+  var claimed = {};
+  if (legacy) legacy.productSkus.forEach(function(sku) { claimed[String(sku).toUpperCase()] = true; });
+  events.forEach(function(ev) {
+    if (ev.status !== 'scheduled') return;
+    var start = new Date(ev.startsAt).getTime(), end = new Date(ev.endsAt).getTime();
+    if (!Number.isFinite(start) || !Number.isFinite(end) || now < start || now > end) return;
+    var skus = (ev.productSkus || []).map(function(sku){ return String(sku).toUpperCase(); }).filter(function(sku) {
+      if (isBlackFridayCampaignEvent_(ev) && BLACK_FRIDAY_ALLOWED_SKUS_.indexOf(sku) === -1) return false;
+      if (reserved[sku] || claimed[sku]) return false;
+      claimed[sku] = true;
+      return true;
+    });
+    if (!skus.length) return;
+    result.push({ id:ev.id, name:ev.name, description:ev.description, startsAt:ev.startsAt, endsAt:ev.endsAt, discountType:ev.discountType, discountValue:ev.discountValue, productSkus:skus, themeId:EVENT_THEME_IDS_.indexOf(ev.themeId) !== -1 ? ev.themeId : 'signature', heroImage:ev.heroImage || '', decorImage:ev.decorImage || '' });
   });
-  return {enabled:true,events:events};
+  return {enabled:true,events:result};
 }
 
 function handleGetAdminEvents_(ss, payload) {
   var auth = verifyActiveSession_(ss, String(payload.sessionToken || '').trim());
   if (!auth.valid) return jsonResponse_({ status:'error', ok:false, code:'SESSION_EXPIRED', message:auth.message });
-  return jsonResponse_({ status:'success', ok:true, events:readAdminEvents_(ss) });
+  return jsonResponse_({ status:'success', ok:true, events:readAdminEvents_(ss), schema:inspectEventsSchema_(ss) });
+}
+
+function sanitizeCampaignImage_(value, fieldName) {
+  var image = String(value || '').trim();
+  if (!image) return '';
+  if (image.length > 2048 || /[\u0000-\u0020]/.test(image)) throw new Error(fieldName + ' không hợp lệ.');
+  if (/^https:\/\/[^\s]+$/i.test(image)) return image;
+  if (/^(?:\.\/)?images\/[A-Za-z0-9._/%-]+(?:\?[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?$/i.test(image)) return image;
+  if (/^\/images\/[A-Za-z0-9._/%-]+(?:\?[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?$/i.test(image)) return image;
+  throw new Error(fieldName + ' phải là URL HTTPS hoặc đường dẫn trong thư mục images/.');
 }
 
 function validateEventPayload_(ev) {
@@ -382,41 +560,68 @@ function validateEventPayload_(ev) {
   var value = Number(ev.discountValue);
   var status = String(ev.status || 'draft');
   var skus = Array.isArray(ev.productSkus) ? ev.productSkus.map(function(s){ return String(s || '').trim().toUpperCase(); }).filter(Boolean) : [];
+  var themeId = String(ev.themeId || 'signature').trim();
   if (!name || name.length > 100) throw new Error('Tên sự kiện không hợp lệ (tối đa 100 ký tự).');
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) throw new Error('Khoảng thời gian sự kiện không hợp lệ.');
   if (type !== 'percent' && type !== 'fixed') throw new Error('Loại giảm giá không hợp lệ.');
   if (!Number.isFinite(value) || value <= 0 || (type === 'percent' && value > 100)) throw new Error('Mức giảm giá không hợp lệ.');
   if (['draft','scheduled'].indexOf(status) === -1) throw new Error('Trạng thái lưu không hợp lệ.');
   if (!skus.length || skus.length > 500 || skus.some(function(s){ return !/^[A-Z0-9_-]{2,32}$/.test(s); })) throw new Error('Danh sách SKU không hợp lệ.');
-  return { id:String(ev.id || '').trim(), name:name, description:sanitizeText_(ev.description || '').slice(0,500), startsAt:new Date(start), endsAt:new Date(end), discountType:type, discountValue:value, status:status, productSkus:Array.from(new Set(skus)) };
+  if (EVENT_THEME_IDS_.indexOf(themeId) === -1) throw new Error('Chủ đề campaign không hợp lệ.');
+  if (isBlackFridayCampaignEvent_({themeId:themeId,name:name}) && skus.some(function(sku){ return BLACK_FRIDAY_ALLOWED_SKUS_.indexOf(sku) === -1; })) throw new Error('Black Friday chỉ được áp dụng cho HL-01, HL-02, HL-03 và HL-04.');
+  return { id:String(ev.id || '').trim(), name:name, description:sanitizeText_(ev.description || '').slice(0,500), startsAt:new Date(start), endsAt:new Date(end), discountType:type, discountValue:value, status:status, productSkus:Array.from(new Set(skus)), themeId:themeId, heroImage:sanitizeCampaignImage_(ev.heroImage,'Ảnh hero'), decorImage:sanitizeCampaignImage_(ev.decorImage,'Ảnh trang trí') };
 }
 
 function assertNoEventProductConflict_(events, candidate) {
   if (candidate.status === 'draft') return;
+  var others = Array.isArray(events) ? events.slice() : [];
+  var legacy = getLegacyBlackFridayEvent_(false);
+  if (legacy) others.push(legacy);
   var start = candidate.startsAt.getTime(), end = candidate.endsAt.getTime();
-  for (var i=0;i<events.length;i++) {
-    var other=events[i];
+  for (var i=0;i<others.length;i++) {
+    var other = others[i];
     if (other.id === candidate.id || other.status === 'draft' || other.status === 'paused') continue;
-    var otherStart=new Date(other.startsAt).getTime(), otherEnd=new Date(other.endsAt).getTime();
-    if (start > otherEnd || end < otherStart) continue;
-    var overlap=candidate.productSkus.filter(function(sku){ return (other.productSkus || []).indexOf(sku)!==-1; });
-    if (overlap.length) throw new Error('Trùng sản phẩm và thời gian với sự kiện "'+other.name+'". SKU bị trùng: '+overlap.join(', ')+'. Hãy đổi lịch hoặc bỏ các sản phẩm này.');
+    var otherStart = new Date(other.startsAt).getTime(), otherEnd = new Date(other.endsAt).getTime();
+    if (!Number.isFinite(otherStart) || !Number.isFinite(otherEnd) || start > otherEnd || end < otherStart) continue;
+    var overlap = candidate.productSkus.filter(function(sku){ return (other.productSkus || []).map(function(value){return String(value).toUpperCase();}).indexOf(String(sku).toUpperCase()) !== -1; });
+    if (overlap.length) {
+      if (other.id === 'legacy-black-friday') throw new Error('SKU Black Friday đã được giữ riêng theo cấu hình cũ trong khoảng thời gian này: ' + overlap.join(', ') + '. Hãy chọn SKU khác hoặc lịch khác.');
+      throw new Error('Trùng sản phẩm và thời gian với sự kiện "' + other.name + '". SKU bị trùng: ' + overlap.join(', ') + '. Hãy đổi lịch hoặc bỏ các sản phẩm này.');
+    }
   }
+}
+
+function findEventRowIndex_(sheet, eventId, map) {
+  if (!eventId || sheet.getLastRow() <= 1) return -1;
+  var count = sheet.getLastRow() - 1;
+  var values = sheet.getRange(2,map['Event ID'],count,1).getValues();
+  for (var i=0;i<values.length;i++) if (String(values[i][0] || '') === eventId) return i + 2;
+  return -1;
+}
+
+function writeAdminEvent_(sheet, rowIndex, event, auth, map) {
+  var fields = {
+    'Event ID':event.id,'Tên sự kiện':event.name,'Mô tả':event.description,'Bắt đầu':event.startsAt,'Kết thúc':event.endsAt,
+    'Loại giảm':event.discountType,'Giá trị giảm':event.discountValue,'Trạng thái':event.status,
+    'Danh sách SKU JSON':JSON.stringify(event.productSkus),'Cập nhật lúc':new Date(),'Cập nhật bởi':auth.adminId || 'admin',
+    'Theme ID':event.themeId,'Hero Image':event.heroImage,'Decor Image':event.decorImage
+  };
+  Object.keys(fields).forEach(function(header) { sheet.getRange(rowIndex,map[header]).setValue(fields[header]); });
 }
 
 function handleSaveAdminEvent_(ss, payload) {
   var auth=verifyActiveSession_(ss,String(payload.sessionToken || '').trim());
   if (!auth.valid) return jsonResponse_({status:'error',ok:false,code:'SESSION_EXPIRED',message:auth.message});
+  var sheet = getEventsSheet_(ss);
+  if (!sheet) throw new Error('Chưa có tab Events. Hãy chạy kiểm tra preflight và áp dụng migration có kiểm soát trước khi lưu. Black Friday cũ vẫn được giữ riêng.');
+  var map = getEventHeaderMap_(sheet, true);
   var candidate=validateEventPayload_(payload.event);
   var events=readAdminEvents_(ss);
   assertNoEventProductConflict_(events,candidate);
-  var sheet=getEventsSheet_(ss,true);
-  var rowIndex=-1;
-  for (var i=0;i<events.length;i++) if (events[i].id===candidate.id) { rowIndex=i+2; break; }
   if (!candidate.id) candidate.id=Utilities.getUuid();
-  var row=[candidate.id,candidate.name,candidate.description,candidate.startsAt,candidate.endsAt,candidate.discountType,candidate.discountValue,candidate.status,JSON.stringify(candidate.productSkus),new Date(),auth.adminId || 'admin'];
-  if (rowIndex>0) sheet.getRange(rowIndex,1,1,EVENTS_HEADERS.length).setValues([row]);
-  else sheet.appendRow(row);
+  var rowIndex=findEventRowIndex_(sheet,candidate.id,map);
+  if (rowIndex < 2) rowIndex = sheet.getLastRow() + 1;
+  writeAdminEvent_(sheet,rowIndex,candidate,auth,map);
   appendAdminLog_(ss,'Lưu sự kiện',candidate.id,'Lưu '+candidate.name+'; '+candidate.productSkus.length+' SKU');
   return jsonResponse_({status:'success',ok:true,eventId:candidate.id});
 }
@@ -429,14 +634,19 @@ function handleSetAdminEventStatus_(ss, payload) {
   var events=readAdminEvents_(ss), ev=events.find(function(x){return x.id===id;});
   if (!ev) throw new Error('Không tìm thấy sự kiện cần cập nhật.');
   if (status==='scheduled') {
-    var candidate=validateEventPayload_({id:ev.id,name:ev.name,description:ev.description,startsAt:ev.startsAt,endsAt:ev.endsAt,discountType:ev.discountType,discountValue:ev.discountValue,status:status,productSkus:ev.productSkus});
+    var candidate=validateEventPayload_({id:ev.id,name:ev.name,description:ev.description,startsAt:ev.startsAt,endsAt:ev.endsAt,discountType:ev.discountType,discountValue:ev.discountValue,status:status,productSkus:ev.productSkus,themeId:ev.themeId,heroImage:ev.heroImage,decorImage:ev.decorImage});
     assertNoEventProductConflict_(events,candidate);
   }
-  var sheet=getEventsSheet_(ss,false);
-  for (var r=2;r<=sheet.getLastRow();r++) if (String(sheet.getRange(r,1).getValue())===id) { sheet.getRange(r,8).setValue(status); sheet.getRange(r,10).setValue(new Date()); break; }
+  var sheet=getEventsSheet_(ss);
+  var map=getEventHeaderMap_(sheet,false);
+  var rowIndex=findEventRowIndex_(sheet,id,map);
+  if (rowIndex < 2) throw new Error('Không tìm thấy dòng sự kiện cần cập nhật.');
+  sheet.getRange(rowIndex,map['Trạng thái']).setValue(status);
+  sheet.getRange(rowIndex,map['Cập nhật lúc']).setValue(new Date());
   appendAdminLog_(ss,'Đổi trạng thái sự kiện',id,'Trạng thái: '+status);
   return jsonResponse_({status:'success',ok:true});
 }
+
 
 // =====================================================================
 // MỤC 1: QUẢN LÝ ĐƠN HÀNG, TÁCH TRẠNG THÁI TIỀN / LÀM HÀNG & SAO KÊ
@@ -572,7 +782,6 @@ function handleCreateOrder_(ss, payload, isManualAdmin) {
     calcHash,
     reconciledInfo
   ];
-
   var ordersSheet = ss.getSheetByName(CONFIG.SHEETS.ORDERS);
   ordersSheet.appendRow(rowValues);
 
@@ -1571,8 +1780,7 @@ function getProductCatalogMap_(ss) {
           name: String(data[i][1] || (map[sku] ? map[sku].name : sku)).trim(),
           active: isActive,
           retail: parseVndNumber_(data[i][3]) || (map[sku] ? map[sku].retail : 0),
-          wholesale: parseVndNumber_(data[i][4]) || (map[sku] ? map[sku].wholesale : 0),
-          tier: String(data[i][7] || (map[sku] ? map[sku].tier : 'M')).trim().toUpperCase()
+          wholesale: parseVndNumber_(data[i][4]) || (map[sku] ? map[sku].wholesale : 0),          tier: String(data[i][7] || (map[sku] ? map[sku].tier : 'M')).trim().toUpperCase()
         };
       }
     }
@@ -1686,6 +1894,7 @@ function recalculateOrderOnServer_(ss, opts) {
   var isBfActive = isBlackFridayActiveServer_();
   var subtotal = 0;
   var totalBfSaved = 0;
+  var hasBlackFridayItems = false;
   var normalizedItems = [];
   var expandedTiers = [];
 
@@ -1711,16 +1920,21 @@ function recalculateOrderOnServer_(ss, opts) {
 
     subtotal += lineTotal;
     totalBfSaved += lineSaved;
+    var isBfDiscount = isBlackFridayCampaignEvent_(activePromotion) && bfCalc.isDiscounted;
+    if (isBfDiscount) hasBlackFridayItems = true;
 
     normalizedItems.push({
       sku: prod.sku,
       name: prod.name,
       qty: qty,
       originalPrice: basePrice,
-      isBfDiscount: bfCalc.isDiscounted,
+      isBfDiscount: isBfDiscount,
+      isPromotionDiscount: bfCalc.isDiscounted,
       promotionId: bfCalc.promotionId || '',
       promotionName: bfCalc.promotionName || '',
+      promotionThemeId: activePromotion && activePromotion.themeId ? activePromotion.themeId : '',
       discountRate: bfCalc.discountRate || 0,
+      discountAmount: bfCalc.discountAmount || 0,
       unitPrice: unitPrice,
       lineTotal: lineTotal,
       shippingTier: prod.tier
@@ -1740,9 +1954,8 @@ function recalculateOrderOnServer_(ss, opts) {
 
   var discountRate = 0;
 
-  // Black Friday và chiết khấu thông thường không cộng dồn.
-  // Chỉ cần đơn có ít nhất một dòng thực sự được giảm BF thì bỏ chiết khấu bậc thang.
-  var hasBlackFridayItems = totalBfSaved > 0;
+  // Chỉ Black Friday không cộng dồn với chiết khấu bậc thang.
+  // Các chiến dịch mùa vụ khác không bị nhận nhầm là Black Friday.
   if (!hasBlackFridayItems) {
     if (isWholesale) {
       if (subtotal >= 10000000) discountRate = 0.10;
