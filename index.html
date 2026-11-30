@@ -74,6 +74,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap"
     rel="stylesheet">
+  <link rel="stylesheet" href="aurelia-campaigns.css">
+  <script src="aurelia-campaign-renderer.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print"
     onload="this.media='all'">
   <noscript>
@@ -995,8 +997,7 @@
       border: 1px solid rgba(214, 47, 61, 0.52);
       border-radius: 0.45rem;
       background: rgba(137, 24, 39, 0.34);
-      color: #ffd3c8;
-      font-size: 0.68rem;
+      color: #ffd3c8;      font-size: 0.68rem;
       font-weight: 800;
       line-height: 1.25;
     }
@@ -1743,6 +1744,8 @@
       </div>
     </section>
 
+    <div id="seasonal-campaign-landings" class="seasonal-campaign-landings hidden" aria-label="Bộ sưu tập chiến dịch theo mùa"></div>
+
     <!-- PRODUCT CATALOG -->
     <section id="san-pham" class="catalog-section py-16 border-y border-champagne-600/20">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1993,8 +1996,7 @@
               </div>
               <span class="bg-champagne-600 text-navy-dark font-bold px-3 py-1 rounded-lg text-xs whitespace-nowrap">Giảm
                 Thêm 5% Tổng Đơn</span>
-            </div>
-            <div class="p-4 flex items-center justify-between gap-4">
+            </div>            <div class="p-4 flex items-center justify-between gap-4">
               <div>
                 <p class="font-bold text-white">Mức 3 • Tổng Đại Lý &amp; Dự Án Sự Kiện</p>
                 <p class="text-xs text-slate-400 mt-0.5">Tổng đơn sỉ từ 10.000.000đ trở lên</p>
@@ -2993,8 +2995,7 @@
     <div class="max-w-7xl mx-auto space-y-6">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-left border-b border-slate-800/80 pb-6">
         <div class="space-y-2">
-          <p class="font-serif text-base font-bold text-white tracking-wide">AURELIA FLORAL — TRẦN TÀI</p>
-          <p class="text-slate-400 leading-relaxed">Chuyên sỉ &amp; lẻ lan hồ điệp cao su, bình hoa lụa phòng khách, giỏ
+          <p class="font-serif text-base font-bold text-white tracking-wide">AURELIA FLORAL — TRẦN TÀI</p>          <p class="text-slate-400 leading-relaxed">Chuyên sỉ &amp; lẻ lan hồ điệp cao su, bình hoa lụa phòng khách, giỏ
             mây khai trương kèm biển chúc mừng theo yêu cầu. Giao hàng toàn quốc.</p>
         </div>
         <div class="space-y-1.5">
@@ -3993,8 +3994,7 @@
               if (['orchid', 'vase', 'basket', 'succulent'].includes(rawSlug)) return rawSlug;
               const categoryKey = normalizeVietnamese(rawCategory)
                 .replace(/&/g, ' and ')
-                .replace(/[^a-z0-9]+/g, ' ')
-                .trim()
+                .replace(/[^a-z0-9]+/g, ' ')                .trim()
                 .replace(/\s+/g, ' ');
               const categorySlugMap = {
                 'lan ho diep qua tang': 'orchid',
@@ -4827,11 +4827,12 @@
         const now = Date.now();
         return (SHOP_CONFIG.promotionEvents || []).find(ev =>
           Array.isArray(ev.productSkus) && ev.productSkus.includes(sku) &&
+          (!(ev.themeId === 'black-friday' || /black\s*-?\s*friday|blackfriday/i.test(String(ev.name || ''))) || BLACK_FRIDAY_ELIGIBLE_SKUS.has(sku)) &&
           now >= new Date(ev.startsAt).getTime() && now <= new Date(ev.endsAt).getTime()
         ) || null;
       }
       if (isBlackFridayActive() && BLACK_FRIDAY_ELIGIBLE_SKUS.has(sku)) {
-        return { id:'legacy-black-friday', name:SHOP_CONFIG.blackFriday?.eventName || 'BLACK FRIDAY', discountType:'percent', discountValue:getBlackFridayDiscountRate()*100 };
+        return { id:'legacy-black-friday', name:SHOP_CONFIG.blackFriday?.eventName || 'BLACK FRIDAY', themeId:'black-friday', discountType:'percent', discountValue:getBlackFridayDiscountRate()*100 };
       }
       return null;
     }
@@ -4880,13 +4881,23 @@
       const wholesalePromo = calculatePromotionPrice(wholesaleBase, promotion);
       const activeBase = mode === 'wholesale' ? wholesaleBase : retailBase;
       const activePromo = calculatePromotionPrice(activeBase, promotion);
+      const promotionThemeId = String(promotion?.themeId || '').trim();
+      const isBlackFridayPromotion = Boolean(promotion) && (
+        promotionThemeId === 'black-friday' || /black\s*-?\s*friday|blackfriday/i.test(String(promotion.name || ''))
+      );
       return {
         isEligible,
         promotionName: promotion?.name || '',
+        promotionId: promotion?.id || '',
+        promotionThemeId,
+        isBlackFridayPromotion,
+        promotionDiscountType: promotion?.discountType || '',
+        promotionDiscountValue: Number(promotion?.discountValue) || 0,
         activeBase,
         activeUnitPrice: activePromo.discountedPrice,
         isDiscounted: activePromo.isDiscounted,
         discountAmount: activePromo.discountAmount,
+        discountRate: activeBase > 0 ? activePromo.discountAmount / activeBase : 0,
         retailOriginal: retailBase,
         retailFinal: retailPromo.discountedPrice,
         wholesaleOriginal: wholesaleBase,
@@ -4988,8 +4999,7 @@
         if (!el) return;
         const items = SHOP_CONFIG.products.filter(p => p.category === cat);
         if (items.length === 0) return;
-        const prices = items.map(p => getActiveUnitPrice(p)).filter(n => n > 0);
-        const minP = Math.min(...prices);
+        const prices = items.map(p => getActiveUnitPrice(p)).filter(n => n > 0);        const minP = Math.min(...prices);
         const maxP = Math.max(...prices);
         const modeTag = pricingMode === 'wholesale' ? ' (Sỉ)' : '';
         if (cat === 'succulent') {
@@ -5132,25 +5142,31 @@
     }
 
     // =====================================================================
-    // SEASONAL EVENT LAYER (BLACK FRIDAY / SỰ KIỆN MÙA VỤ)
+    // SEASONAL EVENT LAYER — LEGACY BLACK FRIDAY + DISTINCT CAMPAIGN LANDINGS
     // =====================================================================
     let seasonalCountdownTimer = null;
 
+    function getActiveSeasonalCampaignEvents() {
+      return SHOP_CONFIG.promotionSystemEnabled && Array.isArray(SHOP_CONFIG.promotionEvents)
+        ? SHOP_CONFIG.promotionEvents.filter(eventData => eventData && eventData.id !== 'legacy-black-friday')
+        : [];
+    }
+
     function syncSeasonalEventVisibility() {
       const config = SHOP_CONFIG.blackFriday || {};
-      const activeEvents = Array.isArray(SHOP_CONFIG.promotionEvents) ? SHOP_CONFIG.promotionEvents : [];
-      const now = Date.now();
-      const hasLiveAdminEvent = activeEvents.some(ev => now >= new Date(ev.startsAt).getTime() && now <= new Date(ev.endsAt).getTime());
-      const isEnabled = SHOP_CONFIG.promotionSystemEnabled
-        ? hasLiveAdminEvent
-        : config.enabled !== false && isBlackFridayActive();
+      const events = Array.isArray(SHOP_CONFIG.promotionEvents) ? SHOP_CONFIG.promotionEvents : [];
+      const legacyEvent = SHOP_CONFIG.promotionSystemEnabled ? events.find(eventData => eventData.id === 'legacy-black-friday') : null;
+      const legacyVisible = SHOP_CONFIG.promotionSystemEnabled ? Boolean(legacyEvent) : config.enabled !== false && isBlackFridayActive();
       const heroEl = document.getElementById('hero-section');
       const bannerEl = document.getElementById('black-friday-banner');
       const offerSectionEl = document.getElementById('black-friday-offer');
-      if (heroEl) heroEl.classList.toggle('has-seasonal-banner', isEnabled);
-      if (bannerEl) bannerEl.classList.toggle('hidden', !isEnabled);
-      if (offerSectionEl) offerSectionEl.classList.toggle('hidden', !isEnabled);
-      return isEnabled;
+      const campaignContainer = document.getElementById('seasonal-campaign-landings');
+      const hasSeasonalCampaigns = getActiveSeasonalCampaignEvents().length > 0;
+      if (heroEl) heroEl.classList.toggle('has-seasonal-banner', legacyVisible);
+      if (bannerEl) bannerEl.classList.toggle('hidden', !legacyVisible);
+      if (offerSectionEl) offerSectionEl.classList.toggle('hidden', !legacyVisible);
+      if (campaignContainer) campaignContainer.classList.toggle('hidden', !hasSeasonalCampaigns);
+      return legacyVisible;
     }
 
     function resolveStorefrontCampaignTheme(name) {
@@ -5158,116 +5174,122 @@
       if (text.includes('black friday') || text.includes('blackfriday')) return 'black-friday';
       if (text.includes('tet') || text.includes('nguyen dan') || text.includes('lunar new year')) return 'tet';
       if (text.includes('valentine') || text.includes('tinh yeu')) return 'valentine';
-      if (text.includes('8/3') || text.includes('8-3') || text.includes('quoc te phu nu') || text.includes('women day')) return 'women';
-      if (text.includes('20/10') || text.includes('20-10') || text.includes('phu nu viet nam')) return 'women';
+      if (text.includes('8/3') || text.includes('8-3') || text.includes('quoc te phu nu') || text.includes('women day')) return 'march-8';
+      if (text.includes('20/10') || text.includes('20-10') || text.includes('phu nu viet nam')) return 'october-20';
       if (text.includes('giang sinh') || text.includes('christmas') || text.includes('noel')) return 'christmas';
       if (text.includes('summer') || text.includes('mua he') || text.includes('he sale')) return 'summer';
-      return 'custom';
+      return 'signature';
     }
+
     function applyStorefrontCampaignTheme(eventName, isLegacy = false) {
       const theme = isLegacy ? 'black-friday' : resolveStorefrontCampaignTheme(eventName);
       ['black-friday-banner','black-friday-offer'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.dataset.theme = theme;
+        const element = document.getElementById(id);
+        if (element) element.dataset.theme = theme;
       });
-      const themeCopy = {
-        'black-friday':'Noir atelier · Aurelia Floral',
-        tet:'Xuân nở trong sắc lụa',
-        valentine:'Aurelia, with love',
-        women:'Aurelia gift atelier',
-        christmas:'Botanical Noël',
-        summer:'Aurelia summer garden',
-        custom:'Aurelia floral signature'
-      };
       const caption = document.getElementById('seasonal-hero-caption');
-      if (caption) caption.textContent = themeCopy[theme] || themeCopy.custom;
+      if (caption) caption.textContent = isLegacy ? 'Noir atelier · Aurelia Floral' : 'Aurelia Floral · hoa nghệ thuật';
       return theme;
     }
+
+    function seasonalDiscountLabel(eventData) {
+      return eventData.discountType === 'fixed'
+        ? 'Giảm ' + formatVnd(eventData.discountValue)
+        : 'Giảm ' + Number(eventData.discountValue) + '%';
+    }
+
+    function seasonalDateRange(eventData) {
+      const start = new Date(eventData.startsAt), end = new Date(eventData.endsAt);
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '';
+      const format = value => value.toLocaleString('vi-VN', { dateStyle:'medium', timeStyle:'short' });
+      return format(start) + ' — ' + format(end);
+    }
+
+    function renderSeasonalCampaignLandings() {
+      const container = document.getElementById('seasonal-campaign-landings');
+      if (!container) return;
+      const events = getActiveSeasonalCampaignEvents();
+      if (!events.length || !window.AureliaCampaignRenderer) {
+        container.innerHTML = '';
+        container.classList.add('hidden');
+        return;
+      }
+      const safeBlackFridaySkus = new Set(['HL-01','HL-02','HL-03','HL-04']);
+      container.innerHTML = events.map((eventData, index) => {
+        const isBlackFriday = eventData.themeId === 'black-friday' || /black\s*-?\s*friday|blackfriday/i.test(String(eventData.name || ''));
+        const selected = new Set((eventData.productSkus || []).map(sku => String(sku || '').trim().toUpperCase()).filter(sku => !isBlackFriday || safeBlackFridaySkus.has(sku)));
+        const sourceProducts = SHOP_CONFIG.products.filter(product => selected.has(String(product.sku || '').toUpperCase()));
+        const products = sourceProducts.map(product => {
+          const pricing = getProductPricing(product);
+          return { id:product.id || product.sku, sku:product.sku, name:product.name, category:product.categoryLabel || product.category || 'Hoa nghệ thuật', image:product.image || '', priceBefore:pricing.isDiscounted ? formatVnd(pricing.activeBase) : '', priceNow:formatVnd(pricing.activeUnitPrice), discountLabel:seasonalDiscountLabel(eventData) };
+        });
+        const campaign = { id:eventData.id || ('seasonal-' + index), themeId:eventData.themeId || 'signature', name:eventData.name, description:eventData.description, discountLabel:seasonalDiscountLabel(eventData), heroImage:eventData.heroImage || '', decorImage:eventData.decorImage || '', heroAlt:sourceProducts[0]?.name || 'Bộ sưu tập hoa Aurelia Floral', heroCaption:sourceProducts[0]?.name || 'Aurelia Floral · curated in bloom', scheduleLabel:seasonalDateRange(eventData), statusLabel:'Đang diễn ra' };
+        return window.AureliaCampaignRenderer.render(campaign, products, { instanceId:'storefront-' + index });
+      }).join('');
+      container.classList.remove('hidden');
+      if (!container.dataset.campaignClickReady) {
+        container.dataset.campaignClickReady = 'true';
+        container.addEventListener('click', event => {
+          const link = event.target.closest('[data-campaign-product-id]');
+          if (!link) return;
+          event.preventDefault();
+          openProductDetail(link.dataset.campaignProductId);
+        });
+      }
+    }
+
     function renderBlackFridayOffer() {
-      if (!syncSeasonalEventVisibility()) return;
+      renderSeasonalCampaignLandings();
+      const legacyVisible = syncSeasonalEventVisibility();
+      if (!legacyVisible) return;
       const config = SHOP_CONFIG.blackFriday || {};
       if (SHOP_CONFIG.promotionSystemEnabled) {
         const activeEvents = Array.isArray(SHOP_CONFIG.promotionEvents) ? SHOP_CONFIG.promotionEvents : [];
+        const eventData = activeEvents.find(item => item.id === 'legacy-black-friday');
+        if (!eventData) return;
+        applyStorefrontCampaignTheme(eventData.name || config.eventName, true);
         const headingEl = document.getElementById('seasonal-offer-heading');
         const descEl = document.getElementById('seasonal-offer-desc');
         const ctaEl = document.getElementById('seasonal-banner-cta');
         const grid = document.getElementById('black-friday-product-grid');
-        const event = activeEvents[0];
-        if (!event) return;
-        const theme = applyStorefrontCampaignTheme(event.name, false);
-        const offerText = event.discountType === 'fixed'
-          ? 'Giảm ' + formatVnd(event.discountValue)
-          : 'Giảm ' + Number(event.discountValue) + '%';
-        if (headingEl) headingEl.textContent = event.name;
-        if (descEl) descEl.innerHTML = '<span data-bf-offer>' + escapeHtml(offerText) + '</span> — ' + escapeHtml(event.description || 'Ưu đãi dành cho các sản phẩm được lựa chọn.');
-        if (ctaEl) { ctaEl.innerHTML = 'Khám phá bộ sưu tập <i class="fa-solid fa-arrow-right"></i>'; ctaEl.setAttribute('href', '#black-friday-offer'); }
+        const offerText = seasonalDiscountLabel(eventData);
+        if (headingEl) headingEl.textContent = config.sectionTitle || 'Black Friday, chọn hoa theo cách Aurelia';
+        if (descEl) descEl.innerHTML = '<span data-bf-offer>' + escapeHtml(offerText + ' cho bốn mẫu hoa được chọn') + '</span> — ' + escapeHtml(eventData.description || 'Ưu đãi Black Friday dành riêng cho các SKU được chọn.');
+        if (ctaEl) { ctaEl.innerHTML = escapeHtml(config.ctaText || 'Xem bộ sưu tập') + ' <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>'; ctaEl.setAttribute('href', '#black-friday-offer'); }
         if (grid) {
-          const selected = new Set(activeEvents.flatMap(ev => ev.productSkus || []));
-          const products = SHOP_CONFIG.products.filter(p => selected.has(String(p.sku || '').toUpperCase()));
-          const heroProduct = products.find(p => (event.productSkus || []).includes(String(p.sku || '').toUpperCase())) || products[0];
+          const allowed = new Set(['HL-01','HL-02','HL-03','HL-04']);
+          const selected = new Set((eventData.productSkus || []).map(sku => String(sku).toUpperCase()).filter(sku => allowed.has(sku)));
+          const products = SHOP_CONFIG.products.filter(product => selected.has(String(product.sku || '').toUpperCase()));
+          const heroProduct = products[0];
           const heroImage = document.getElementById('seasonal-hero-image');
-          if (heroImage) {
-            heroImage.src = heroProduct?.image || '';
-            heroImage.alt = heroProduct ? heroProduct.name : 'Hoa nổi bật trong chiến dịch';
-            heroImage.hidden = !heroProduct?.image;
-          }
-          grid.innerHTML = products.map(p => {
-            const productEvent = activeEvents.find(ev => (ev.productSkus || []).includes(String(p.sku || '').toUpperCase())) || event;
-            const label = productEvent.discountType === 'fixed' ? 'Giảm ' + formatVnd(productEvent.discountValue) : 'Giảm ' + Number(productEvent.discountValue) + '%';
-            const pricing = getProductPricing(p);
+          if (heroImage) { heroImage.src = heroProduct?.image || ''; heroImage.alt = heroProduct?.name || 'Hoa nổi bật trong chiến dịch'; heroImage.hidden = !heroProduct?.image; }
+          grid.innerHTML = products.map(product => {
+            const label = seasonalDiscountLabel(eventData);
+            const pricing = getProductPricing(product);
             const priceHtml = pricing.isDiscounted
               ? '<div class="bf-product-prices"><del>' + formatVnd(pricing.activeBase) + '</del><strong>' + formatVnd(pricing.activeUnitPrice) + '</strong><span>' + escapeHtml(label) + '</span></div>'
               : '<div class="bf-product-prices"><strong>' + formatVnd(pricing.activeUnitPrice) + '</strong><span>Giá hiện tại</span></div>';
-            return '<article class="bf-product-card" data-theme="' + theme + '"><a href="#san-pham" data-campaign-product-id="' + escapeHtml(p.id) + '" aria-label="Xem chi tiết ' + escapeHtml(p.name) + '"><div class="bf-product-media"><img src="' + escapeHtml(p.image) + '" loading="lazy" decoding="async" alt="' + escapeHtml(p.name) + '"></div><div class="bf-product-content"><span class="bf-product-sku">' + escapeHtml(p.sku) + ' · ' + escapeHtml(p.categoryLabel || '') + '</span><h3>' + escapeHtml(p.name) + '</h3><p>' + escapeHtml(p.desc || '') + '</p><span class="bf-product-offer">' + escapeHtml(label) + '</span>' + priceHtml + '<span class="bf-product-link">Xem mẫu <i class="fa-solid fa-arrow-right"></i></span></div></a></article>';
+            return '<article class="bf-product-card"><a href="#san-pham" data-campaign-product-id="' + escapeHtml(product.id) + '" aria-label="Xem chi tiết ' + escapeHtml(product.name) + '"><div class="bf-product-media"><img src="' + escapeHtml(product.image) + '" loading="lazy" decoding="async" alt="' + escapeHtml(product.name) + '"></div><div class="bf-product-content"><span class="bf-product-sku">' + escapeHtml(product.sku) + ' · ' + escapeHtml(product.categoryLabel || '') + '</span><h3>' + escapeHtml(product.name) + '</h3><p>' + escapeHtml(product.desc || '') + '</p><span class="bf-product-offer">' + escapeHtml(label) + '</span>' + priceHtml + '<span class="bf-product-link">Xem mẫu <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span></div></a></article>';
           }).join('');
         }
         return;
       }
+
       applyStorefrontCampaignTheme(config.eventName || 'Black Friday', true);
       const headingEl = document.getElementById('seasonal-offer-heading');
       const descEl = document.getElementById('seasonal-offer-desc');
       const ctaEl = document.getElementById('seasonal-banner-cta');
       if (headingEl && config.sectionTitle) headingEl.textContent = config.sectionTitle;
-      if (descEl && config.sectionSubtitle) {
-        descEl.innerHTML = `<span data-bf-offer>${escapeHtml(config.offerText || 'Giảm 30% cho 4 mẫu hoa được chọn')}</span> — ${escapeHtml(config.sectionSubtitle)}`;
-      }
-      if (ctaEl && config.ctaText) {
-        ctaEl.innerHTML = `${escapeHtml(config.ctaText)} <i class="fa-solid fa-arrow-right"></i>`;
-      }
-
+      if (descEl && config.sectionSubtitle) descEl.innerHTML = '<span data-bf-offer>' + escapeHtml(config.offerText || 'Giảm 30% cho 4 mẫu hoa được chọn') + '</span> — ' + escapeHtml(config.sectionSubtitle);
+      if (ctaEl && config.ctaText) ctaEl.innerHTML = escapeHtml(config.ctaText) + ' <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>';
       const grid = document.getElementById('black-friday-product-grid');
       if (!grid) return;
-
-      const ids = Array.isArray(config.featuredIds) && config.featuredIds.length > 0
-        ? config.featuredIds
-        : ['p1', 'p2', 'p3', 'p4'];
-      const featuredProducts = ids
-        .map(id => CANONICAL_PRODUCT_MAP[id])
-        .filter(Boolean);
-      const listToRender = featuredProducts.length > 0 ? featuredProducts : SHOP_CONFIG.products.slice(0, 4);
+      const configured = (Array.isArray(config.featuredIds) ? config.featuredIds : ['p1','p2','p3','p4']).map(id => CANONICAL_PRODUCT_MAP[id]).filter(product => product && BLACK_FRIDAY_ELIGIBLE_SKUS.has(String(product.sku || '').toUpperCase()));
+      const allowedProducts = SHOP_CONFIG.products.filter(product => BLACK_FRIDAY_ELIGIBLE_SKUS.has(String(product.sku || '').toUpperCase()));
+      const listToRender = configured.length ? configured : allowedProducts;
       const heroImage = document.getElementById('seasonal-hero-image');
-      if (heroImage) {
-        heroImage.src = listToRender[0]?.image || '';
-        heroImage.alt = listToRender[0]?.name || 'Hoa nổi bật trong chiến dịch';
-        heroImage.hidden = !listToRender[0]?.image;
-      }
-      grid.innerHTML = listToRender.map((p) => `
-        <article class="bf-product-card">
-          <a href="#san-pham" onclick="event.preventDefault(); openProductDetail('${escapeHtml(p.id)}')" aria-label="Xem chi tiết ${escapeHtml(p.name)}">
-            <div class="bf-product-media">
-              <img src="${escapeHtml(p.image)}" loading="lazy" decoding="async" alt="${escapeHtml(p.name)}"
-                onerror="handleImageFallback(this, '[${escapeHtml(p.sku)}] ${escapeHtml(p.name)}', '${escapeHtml(p.dimensions)}')">
-            </div>
-            <div class="bf-product-content">
-              <span class="bf-product-sku">${escapeHtml(p.sku)} · ${escapeHtml(p.categoryLabel)}</span>
-              <h3>${escapeHtml(p.name)}</h3>
-              <p>${escapeHtml(p.desc)}</p>
-              <span class="bf-product-offer" data-bf-offer>${escapeHtml(config.offerText || 'Giảm 30% cho 4 mẫu hoa được chọn')}</span>
-              <span class="bf-product-link">Xem mẫu <i class="fa-solid fa-arrow-right"></i></span>
-            </div>
-          </a>
-        </article>
-      `).join('');
+      if (heroImage) { heroImage.src = listToRender[0]?.image || ''; heroImage.alt = listToRender[0]?.name || 'Hoa nổi bật trong chiến dịch'; heroImage.hidden = !listToRender[0]?.image; }
+      grid.innerHTML = listToRender.map(product => '<article class="bf-product-card"><a href="#san-pham" onclick="event.preventDefault(); openProductDetail(\'' + escapeHtml(product.id) + '\')" aria-label="Xem chi tiết ' + escapeHtml(product.name) + '"><div class="bf-product-media"><img src="' + escapeHtml(product.image) + '" loading="lazy" decoding="async" alt="' + escapeHtml(product.name) + '" onerror="handleImageFallback(this, \'[' + escapeHtml(product.sku) + '] ' + escapeHtml(product.name) + '\', \' ' + escapeHtml(product.dimensions) + '\')"></div><div class="bf-product-content"><span class="bf-product-sku">' + escapeHtml(product.sku) + ' · ' + escapeHtml(product.categoryLabel || '') + '</span><h3>' + escapeHtml(product.name) + '</h3><p>' + escapeHtml(product.desc || '') + '</p><span class="bf-product-offer" data-bf-offer>' + escapeHtml(config.offerText || 'Giảm 30% cho 4 mẫu hoa được chọn') + '</span><span class="bf-product-link">Xem mẫu <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span></div></a></article>').join('');
     }
 
     function setupCampaignProductDelegation() {
@@ -5281,11 +5303,12 @@
         openProductDetail(link.dataset.campaignProductId);
       });
     }
+
     function updateBlackFridayCountdown() {
       if (!syncSeasonalEventVisibility()) return;
       const legacyConfig = SHOP_CONFIG.blackFriday || {};
       const activeAdminEvents = Array.isArray(SHOP_CONFIG.promotionEvents) ? SHOP_CONFIG.promotionEvents : [];
-      const adminEvent = SHOP_CONFIG.promotionSystemEnabled ? activeAdminEvents[0] : null;
+      const adminEvent = SHOP_CONFIG.promotionSystemEnabled ? activeAdminEvents.find(eventData => eventData.id === 'legacy-black-friday') : null;
       const config = adminEvent ? {
         ...legacyConfig,
         eventName: adminEvent.name,
@@ -5761,7 +5784,14 @@
           qty: safeQty,
           unitPrice,
           originalPrice,
-          isBfDiscount: pricing.isDiscounted,
+          isBfDiscount: Boolean(pricing.isBlackFridayPromotion && pricing.isDiscounted),
+          isPromotionDiscount: Boolean(pricing.isDiscounted),
+          promotionName: pricing.promotionName,
+          promotionId: pricing.promotionId,
+          promotionThemeId: pricing.promotionThemeId,
+          promotionDiscountType: pricing.promotionDiscountType,
+          promotionDiscountValue: pricing.promotionDiscountValue,
+          discountRate: pricing.discountRate,
           discountAmount: pricing.discountAmount,
           lineSaved,
           lineTotal
@@ -5770,7 +5800,7 @@
 
       let discountRate = 0;
       let discountLabel = '';
-      const hasBlackFridayItems = totalBfSaved > 0;
+      const hasBlackFridayItems = detailedItems.some(item => item.isBfDiscount);
 
       // Không cộng dồn Black Friday với chiết khấu theo ngưỡng đơn hàng.
       if (!hasBlackFridayItems) {
@@ -5975,8 +6005,7 @@
             tierText.textContent = `Mua thêm ${formatVnd(missing)} để được trợ giá 50.000đ phí vận chuyển`;
             tierBadge.textContent = `${pct}%`;
             tierBar.style.width = `${pct}%`;
-          } else {
-            tierText.textContent = `Đã áp dụng trợ giá 50.000đ cước vận chuyển đi tỉnh!`;
+          } else {            tierText.textContent = `Đã áp dụng trợ giá 50.000đ cước vận chuyển đi tỉnh!`;
             tierBadge.textContent = `-50k Ship`;
             tierBar.style.width = `100%`;
           }
@@ -6018,7 +6047,7 @@
             <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(item.dimensions)}</p>
             <div class="flex items-center gap-2 mt-0.5">
               <span class="text-xs text-red-600 font-bold">${formatVnd(item.unitPrice)}</span>
-              ${item.isBfDiscount ? `<span class="text-[10px] text-slate-400 line-through">${formatVnd(item.originalPrice)}</span><span class="text-[9px] bg-red-100 text-red-700 font-bold px-1 rounded">-30% BF</span>` : ''}
+              ${item.isPromotionDiscount ? `<span class="text-[10px] text-slate-400 line-through">${formatVnd(item.originalPrice)}</span><span class="text-[9px] bg-red-100 text-red-700 font-bold px-1 rounded">${escapeHtml(item.promotionName || 'Ưu đãi')} · ${item.promotionDiscountType === 'fixed' ? '-' + formatVnd(item.discountAmount) : '-' + Math.round((item.discountRate || 0) * 100) + '%'}</span>` : ''}
             </div>
             <div class="flex items-center gap-2 mt-1.5">
               <button onclick="changeCartQty('${item.id}', -1)" class="w-6 h-6 rounded bg-white border border-slate-300 text-xs font-bold hover:bg-slate-200">-</button>
@@ -6599,7 +6628,14 @@
         originalPrice: i.originalPrice || i.unitPrice,
         unitPrice: i.unitPrice,
         isBfDiscount: Boolean(i.isBfDiscount),
-        discountRate: i.isBfDiscount ? getBlackFridayDiscountRate() : 0,
+        isPromotionDiscount: Boolean(i.isPromotionDiscount),
+        promotionName: i.promotionName || '',
+        promotionId: i.promotionId || '',
+        promotionThemeId: i.promotionThemeId || '',
+        promotionDiscountType: i.promotionDiscountType || '',
+        promotionDiscountValue: Number(i.promotionDiscountValue) || 0,
+        discountRate: Number(i.discountRate) || 0,
+        discountAmount: Number(i.discountAmount) || 0,
         lineSaved: i.lineSaved || 0,
         lineTotal: i.lineTotal,
         shippingTier: i.shippingTier || 'M'
@@ -6975,8 +7011,7 @@
     }
 
     let lightboxState = {
-      slides: [],
-      index: 0,
+      slides: [],      index: 0,
       zoomed: false,
       productId: null,
       title: ''
@@ -7975,8 +8010,7 @@
       showToast('Đã xóa toàn bộ lịch sử đơn hàng lưu trên trình duyệt.');
     }
 
-    function closeOrderSuccessModal() {
-      const modal = document.getElementById('order-success-modal');
+    function closeOrderSuccessModal() {      const modal = document.getElementById('order-success-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
       syncBodyScrollLock();
@@ -8975,8 +9009,7 @@
     function parseBudgetFromVietnamese(normText) {
       const toVnd = (numStr, unit) => {
         const cleanNum = parseFloat(String(numStr).replace(',', '.'));
-        if (!Number.isFinite(cleanNum)) return 0;
-        if (unit && (unit.startsWith('tr') || unit.startsWith('cu'))) return Math.round(cleanNum * 1000000);
+        if (!Number.isFinite(cleanNum)) return 0;        if (unit && (unit.startsWith('tr') || unit.startsWith('cu'))) return Math.round(cleanNum * 1000000);
         if (unit && (unit.startsWith('k') || unit.startsWith('ng'))) return Math.round(cleanNum * 1000);
         return cleanNum < 50 ? Math.round(cleanNum * 1000000) : Math.round(cleanNum * 1000);
       };
