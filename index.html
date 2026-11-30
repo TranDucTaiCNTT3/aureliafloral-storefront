@@ -1093,62 +1093,42 @@
         transition: none !important;
       }
     }
-
-    /* Aurelia seasonal theme system: event name -> visual treatment, no backend fields. */
-    .black-friday-inner{grid-template-columns:minmax(0,1fr) minmax(7rem,10rem) minmax(14rem,auto);gap:1.15rem;padding:.8rem 0}
-    .seasonal-hero-art{position:relative;width:100%;aspect-ratio:1.2/1;margin:0;overflow:hidden;border:1px solid var(--seasonal-accent,#dfb75f);border-radius:50% 50% .65rem .65rem;padding:.25rem;background:rgba(255,255,255,.06);box-shadow:0 8px 20px rgba(0,0,0,.18)}
-    .seasonal-hero-art::after{content:"";position:absolute;inset:.45rem;border:1px solid rgba(255,255,255,.34);border-radius:inherit;pointer-events:none}
-    .seasonal-hero-art img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;filter:saturate(.88);transition:transform .5s ease}
-    .seasonal-hero-art:hover img{transform:scale(1.04)}
-    .seasonal-hero-art img[hidden]{display:none}
-    .seasonal-hero-art figcaption{position:absolute;z-index:2;left:.5rem;right:.5rem;bottom:.45rem;padding:.25rem .4rem;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(22,31,26,.72);color:#fff8e9;font-size:.52rem;font-weight:800;letter-spacing:.08em;text-align:center;text-transform:uppercase;backdrop-filter:blur(8px)}
-    .black-friday-copy{align-content:center}
-    .bf-product-prices{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin-top:.55rem}
-    .bf-product-prices del{color:var(--campaign-muted,#a9a49c);font-size:.69rem}
-    .bf-product-prices strong{color:var(--campaign-price,#f0d49d);font-size:1rem;line-height:1.2}
-    .bf-product-prices span{padding:.22rem .42rem;border-radius:999px;background:var(--campaign-tag-bg,rgba(137,24,39,.34));color:var(--campaign-tag,#ffd3c8);font-size:.58rem;font-weight:900;line-height:1.2}
-    #black-friday-banner[data-theme="black-friday"]{--seasonal-accent:#e4c37e;background:linear-gradient(105deg,#090b0a,#211d17 62%,#111411);border-color:rgba(226,194,125,.55)}
-    #black-friday-banner[data-theme="black-friday"]::before{opacity:.27;background-image:radial-gradient(rgba(229,177,88,.55) .7px,transparent .8px);background-size:13px 13px}
-    #black-friday-banner[data-theme="tet"]{--seasonal-accent:#f0cc75;background:linear-gradient(100deg,#651d23,#a43a35 54%,#603b28);border-top:3px double #e2bf77;border-bottom:3px double #e2bf77}
-    #black-friday-banner[data-theme="tet"]::before{opacity:.22;background-image:repeating-linear-gradient(45deg,transparent 0 12px,rgba(255,226,154,.22) 12px 13px),radial-gradient(circle,rgba(255,229,175,.6) 1px,transparent 1.4px);background-size:auto,22px 22px}
-    #black-friday-banner[data-theme="tet"] .seasonal-hero-art{border-radius:50%;box-shadow:0 0 0 4px rgba(238,203,127,.15),0 8px 20px rgba(0,0,0,.2)}
-    #black-friday-banner[data-theme="valentine"]{--seasonal-accent:#f4b2b4;background:radial-gradient(circle at 88% 5%,rgba(239,173,174,.25),transparent 17rem),linear-gradient(110deg,#552b3a,#854454 67%,#633d48);border-color:rgba(246,187,187,.55)}
-    #black-friday-banner[data-theme="valentine"]::before{opacity:.34;background-image:radial-gradient(ellipse at center,rgba(255,225,221,.46) 0 2px,transparent 2.6px);background-size:30px 25px}
-    #black-friday-banner[data-theme="valentine"] .seasonal-hero-art{border-radius:46% 46% 47% 47%;transform:rotate(-2deg)}
-    #black-friday-banner[data-theme="women"]{--seasonal-accent:#e1c6a8;background:linear-gradient(95deg,#55483e,#8e7866 63%,#62574e);border-color:rgba(225,198,168,.65)}
-    #black-friday-banner[data-theme="women"]::before{opacity:.4;background:radial-gradient(ellipse at 90% 50%,rgba(236,217,192,.2),transparent 17rem),repeating-linear-gradient(90deg,transparent 0 56px,rgba(255,255,255,.06) 56px 57px)}
-    #black-friday-banner[data-theme="women"] .seasonal-hero-art{border-radius:1.2rem 1.2rem 50% 50%;box-shadow:0 0 0 4px rgba(238,222,201,.1)}
-    #black-friday-banner[data-theme="christmas"]{--seasonal-accent:#e5cb83;background:radial-gradient(circle at 10% 0,rgba(220,193,125,.2),transparent 16rem),linear-gradient(105deg,#153c32,#205445 64%,#503c37);border-color:rgba(222,198,132,.6)}
-    #black-friday-banner[data-theme="christmas"]::before{opacity:.31;background-image:radial-gradient(circle,rgba(245,224,169,.62) 1px,transparent 1.5px),linear-gradient(120deg,transparent 49%,rgba(255,255,255,.06) 50%,transparent 51%);background-size:25px 25px,100% 100%}
-    #black-friday-banner[data-theme="christmas"] .seasonal-hero-art{border-radius:50% 50% .7rem .7rem;box-shadow:0 0 0 3px rgba(238,217,156,.12),0 8px 20px rgba(0,0,0,.2)}
-    #black-friday-banner[data-theme="summer"]{--seasonal-accent:#d8dda9;background:radial-gradient(ellipse at 90% 0,rgba(243,226,171,.3),transparent 18rem),linear-gradient(105deg,#3b5748,#6c876e 63%,#a99c6f);border-color:rgba(230,229,186,.7)}
-    #black-friday-banner[data-theme="summer"]::before{opacity:.26;background-image:linear-gradient(155deg,transparent 49%,rgba(248,239,199,.35) 50%,transparent 51%),radial-gradient(circle,rgba(255,248,213,.5) 1px,transparent 1.4px);background-size:100% 35px,28px 28px}
-    #black-friday-banner[data-theme="summer"] .seasonal-hero-art{border-radius:50% 50% 1rem 1rem;transform:rotate(1deg)}
-    #black-friday-banner[data-theme="custom"]{--seasonal-accent:#d8c19a;background:radial-gradient(ellipse at 92% 0,rgba(194,177,141,.25),transparent 18rem),linear-gradient(105deg,#263c33,#526857 67%,#92836a);border-color:rgba(205,183,141,.55)}
-    .bf-offer-section[data-theme="black-friday"]{background:radial-gradient(circle at 100% 0,rgba(197,160,89,.15),transparent 22rem),#10120f;--campaign-price:#f0d49d;--campaign-muted:#b4aa96;--campaign-tag-bg:rgba(137,24,39,.38);--campaign-tag:#ffd3c8}
-    .bf-offer-section[data-theme="tet"]{background:radial-gradient(circle at 0 0,rgba(230,186,104,.17),transparent 20rem),linear-gradient(135deg,#63242a,#762e2d 52%,#482f26);--campaign-price:#ffe4ad;--campaign-muted:#e5c6a7;--campaign-tag-bg:rgba(255,217,159,.13);--campaign-tag:#ffe6ae}
-    .bf-offer-section[data-theme="valentine"]{background:radial-gradient(ellipse at 12% 10%,rgba(233,177,173,.16),transparent 23rem),#552f3b;--campaign-price:#ffe3df;--campaign-muted:#d7b5b5;--campaign-tag-bg:rgba(240,184,184,.16);--campaign-tag:#ffe8e4}
-    .bf-offer-section[data-theme="women"]{background:radial-gradient(ellipse at 100% 0,rgba(219,190,157,.19),transparent 25rem),linear-gradient(135deg,#554b41,#746356);--campaign-price:#f7e6c9;--campaign-muted:#d0c2b3;--campaign-tag-bg:rgba(247,230,201,.13);--campaign-tag:#ffedcf}
-    .bf-offer-section[data-theme="christmas"]{background:radial-gradient(circle at 92% 10%,rgba(224,200,125,.12),transparent 20rem),#173e34;--campaign-price:#e9d99e;--campaign-muted:#bed0c3;--campaign-tag-bg:rgba(216,193,116,.16);--campaign-tag:#f7e4a9}
-    .bf-offer-section[data-theme="summer"]{background:radial-gradient(ellipse at 8% 0,rgba(233,229,175,.19),transparent 23rem),linear-gradient(135deg,#425e4c,#667f66);--campaign-price:#f4efc9;--campaign-muted:#d5dec9;--campaign-tag-bg:rgba(227,232,187,.16);--campaign-tag:#f4f1d3}
-    .bf-offer-section[data-theme="custom"]{background:radial-gradient(circle at 92% 10%,rgba(190,171,131,.14),transparent 23rem),linear-gradient(135deg,#293d34,#475c4d);--campaign-price:#e7d1a9;--campaign-muted:#c0cbbd;--campaign-tag-bg:rgba(226,211,176,.13);--campaign-tag:#f2dfb6}
-    .bf-offer-section[data-theme="tet"] .bf-offer-heading h2,.bf-offer-section[data-theme="valentine"] .bf-offer-heading h2,.bf-offer-section[data-theme="women"] .bf-offer-heading h2,.bf-offer-section[data-theme="christmas"] .bf-offer-heading h2,.bf-offer-section[data-theme="summer"] .bf-offer-heading h2,.bf-offer-section[data-theme="custom"] .bf-offer-heading h2{color:#fff8ed}
-    .bf-offer-section[data-theme="tet"] .bf-product-card{border-radius:1.15rem .35rem 1.15rem .35rem}
-    .bf-offer-section[data-theme="valentine"] .bf-product-card{border-radius:1.25rem 1.25rem .55rem .55rem}
-    .bf-offer-section[data-theme="women"] .bf-product-card{border-radius:.65rem 1.2rem .65rem 1.2rem}
-    .bf-offer-section[data-theme="christmas"] .bf-product-card{border-radius:.55rem;background:#214b40}
-    .bf-offer-section[data-theme="summer"] .bf-product-card{border-radius:1.5rem .65rem 1.5rem .65rem;background:rgba(255,255,255,.1)}
-    .bf-offer-section[data-theme="custom"] .bf-product-card{border-radius:1.4rem .6rem 1.4rem .6rem;background:rgba(255,255,255,.08)}
-    .bf-offer-section[data-theme="tet"] .bf-product-media{aspect-ratio:1/1}
-    .bf-offer-section[data-theme="valentine"] .bf-product-media{aspect-ratio:4/3;border-radius:0 0 45% 0}
-    .bf-offer-section[data-theme="women"] .bf-product-media{aspect-ratio:5/4}
-    .bf-offer-section[data-theme="christmas"] .bf-product-media{aspect-ratio:4/3}
-    .bf-offer-section[data-theme="summer"] .bf-product-media{aspect-ratio:5/4}
-    @media(max-width:1023px){.black-friday-inner{grid-template-columns:minmax(0,1fr) 7.5rem;gap:.8rem}.black-friday-countdown{grid-column:1/-1;justify-content:flex-start}.seasonal-hero-art{width:7.5rem;grid-column:2;grid-row:1/3}.black-friday-copy{grid-column:1;grid-row:1/3}.black-friday-copy p{flex-basis:100%}}
-    @media(max-width:640px){.black-friday-inner{width:min(100% - 2rem,30rem);grid-template-columns:minmax(0,1fr) 5.4rem;padding:.8rem 0;gap:.55rem .7rem}.black-friday-copy{grid-column:1;grid-row:1}.seasonal-hero-art{width:5.4rem;grid-column:2;grid-row:1;align-self:center}.seasonal-hero-art figcaption{font-size:.43rem;left:.25rem;right:.25rem}.black-friday-countdown{grid-column:1/-1;grid-row:2;justify-content:space-between}.black-friday-copy strong{font-size:.93rem}.black-friday-mark{font-size:.57rem;white-space:normal}.black-friday-copy p{font-size:.62rem}.black-friday-cta{font-size:.63rem}.bf-product-prices{gap:.3rem}.bf-product-prices del{font-size:.59rem}.bf-product-prices strong{font-size:.88rem}.bf-product-prices span{font-size:.52rem}}
-    @media(max-width:640px){.seasonal-hero-art figcaption{display:none}}
-    @media(max-width:390px){.black-friday-inner{width:calc(100% - 1.25rem);grid-template-columns:minmax(0,1fr) 4.7rem}.seasonal-hero-art{width:4.7rem}.black-friday-copy{gap:.32rem .5rem}.black-friday-copy strong{font-size:.86rem}.black-friday-countdown{gap:.35rem}.black-friday-time-grid{gap:.22rem}.black-friday-time-unit{padding-inline:.2rem}.black-friday-time-unit strong{font-size:.84rem}}
-    @media(prefers-reduced-motion:reduce){.seasonal-hero-art img{transition:none}}
+    /* Shared Aurelia seasonal art direction: Black Friday structure, brand palette, seasonal copy and photography. */
+    #black-friday-banner[data-theme]{--seasonal-accent:#C5A059;background:#0B192C;border-color:rgba(197,160,89,.55)}
+    #black-friday-banner[data-theme]::before{opacity:.2;background-image:radial-gradient(rgba(197,160,89,.32) .65px,transparent .75px);background-size:16px 16px}
+    .black-friday-inner{grid-template-columns:minmax(0,1fr) minmax(8.5rem,11rem) minmax(14rem,auto);gap:1.25rem;padding:.85rem 0}
+    .black-friday-mark{color:#D4AF37;font-size:.7rem;letter-spacing:.15em}
+    .black-friday-copy strong{color:#F8F3E8}
+    .black-friday-copy p{color:#C7CED8;font-size:.78rem}
+    .black-friday-cta{color:#D4AF37;font-size:.78rem}
+    .black-friday-countdown-label{color:#C7CED8;font-size:.68rem}
+    .black-friday-time-unit{border-color:rgba(197,160,89,.35);border-radius:.35rem;background:rgba(255,255,255,.045)}
+    .black-friday-time-unit strong{color:#F8F3E8}
+    .black-friday-time-unit span{color:#C7CED8;font-size:.62rem}
+    #black-friday-banner[data-theme] .seasonal-hero-art{width:100%;aspect-ratio:4/3;border:1px solid rgba(197,160,89,.64);border-radius:.55rem;padding:0;background:#101f33;box-shadow:none}
+    #black-friday-banner[data-theme] .seasonal-hero-art::after{display:none}
+    #black-friday-banner[data-theme] .seasonal-hero-art img{border-radius:inherit;filter:saturate(.94)}
+    #black-friday-banner[data-theme] .seasonal-hero-art figcaption{left:.45rem;right:.45rem;bottom:.4rem;padding:.3rem .45rem;border:1px solid rgba(197,160,89,.38);border-radius:.3rem;background:rgba(11,25,44,.86);color:#F8F3E8;font-size:.62rem;backdrop-filter:blur(4px)}
+    #black-friday-offer[data-theme]{background:#0B192C;--campaign-price:#F2DFB5;--campaign-muted:#C2C8D0;--campaign-tag-bg:rgba(197,160,89,.12);--campaign-tag:#E6CC91}
+    #black-friday-offer[data-theme]::after{display:none}
+    #black-friday-offer[data-theme] .bf-offer-heading h2{color:#F8F3E8}
+    #black-friday-offer[data-theme] .bf-offer-heading p{color:#C7CED8}
+    #black-friday-offer[data-theme] .bf-offer-heading a,
+    #black-friday-offer[data-theme] .bf-product-link{color:#D4AF37}
+    #black-friday-offer[data-theme] .bf-product-card{border-color:rgba(197,160,89,.3);border-radius:.7rem;background:#11223A;box-shadow:0 8px 20px rgba(0,0,0,.16)}
+    #black-friday-offer[data-theme] .bf-product-card:hover{border-color:rgba(197,160,89,.68);box-shadow:0 12px 24px rgba(0,0,0,.22);transform:translateY(-2px)}
+    #black-friday-offer[data-theme] .bf-product-media{aspect-ratio:4/3;background:#091626}
+    #black-friday-offer[data-theme] .bf-product-content h3{color:#F8F3E8}
+    #black-friday-offer[data-theme] .bf-product-content p{color:#C7CED8;font-size:.8rem}
+    #black-friday-offer[data-theme] .bf-product-sku{color:#D4AF37;font-size:.68rem}
+    #black-friday-offer[data-theme] .bf-product-offer{border:1px solid rgba(197,160,89,.48);border-radius:.3rem;background:rgba(197,160,89,.1);color:#F0DCA9;font-size:.72rem}
+    #black-friday-offer[data-theme] .bf-product-prices del{color:#C2C8D0;font-size:.72rem}
+    #black-friday-offer[data-theme] .bf-product-prices strong{color:#F2DFB5;font-size:1.05rem}
+    #black-friday-offer[data-theme] .bf-product-prices span{border:1px solid rgba(197,160,89,.4);border-radius:.3rem;background:rgba(197,160,89,.1);color:#E6CC91;font-size:.64rem}
+    @media(max-width:1023px){.black-friday-inner{grid-template-columns:minmax(0,1fr) 9rem;gap:.9rem}.black-friday-copy{grid-column:1;grid-row:1/3}.seasonal-hero-art{width:9rem;grid-column:2;grid-row:1/3}.black-friday-countdown{grid-column:1/-1;justify-content:flex-start}}
+    @media(max-width:640px){.black-friday-inner{width:min(100% - 2rem,30rem);grid-template-columns:minmax(0,1fr) 6.5rem;padding:.8rem 0;gap:.65rem .8rem}.black-friday-copy{grid-column:1;grid-row:1;gap:.4rem .6rem}.seasonal-hero-art{width:6.5rem;grid-column:2;grid-row:1;align-self:center}.black-friday-copy strong{font-size:1rem}.black-friday-mark{font-size:.62rem;white-space:normal}.black-friday-copy p,.black-friday-cta{font-size:.68rem}.black-friday-countdown{grid-column:1/-1;grid-row:2;justify-content:space-between}.black-friday-countdown-label{font-size:.62rem}.black-friday-time-grid{gap:.3rem}.black-friday-time-unit{min-width:0;padding:.32rem .24rem}.black-friday-time-unit strong{font-size:.95rem}.black-friday-time-unit span{font-size:.6rem}.bf-product-grid{gap:.75rem}.bf-product-content{padding:.85rem}.bf-product-content h3{font-size:1rem}.bf-product-content p{font-size:.74rem!important}.bf-product-offer,.bf-product-link{font-size:.68rem!important}.bf-product-prices del{font-size:.63rem!important}.bf-product-prices strong{font-size:.9rem!important}.bf-product-prices span{font-size:.56rem!important}}
+    @media(max-width:390px){.black-friday-inner{width:calc(100% - 1.25rem);grid-template-columns:minmax(0,1fr) 5.4rem}.seasonal-hero-art{width:5.4rem}.black-friday-countdown{gap:.35rem}.black-friday-time-grid{gap:.22rem}.black-friday-time-unit{padding-inline:.18rem}}
+    @media(prefers-reduced-motion:reduce){#black-friday-banner[data-theme] .seasonal-hero-art img{transition:none}}
   </style>
 </head>
 
