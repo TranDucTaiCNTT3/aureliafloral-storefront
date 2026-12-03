@@ -1202,6 +1202,18 @@ body {
     .campaign-template-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(27,34,29,.08)}
     .campaign-template-card.is-selected{border-color:#ad8958;box-shadow:0 0 0 2px rgba(173,137,88,.18),0 10px 24px rgba(27,34,29,.07)}
     .campaign-template-art{height:5.1rem;width:100%;border-radius:.7rem;display:flex;align-items:center;justify-content:space-between;padding:.65rem;position:relative;overflow:hidden;color:white}
+    .campaign-template-art::after{content:"";position:absolute;width:4rem;height:4rem;border:1px solid currentColor;border-radius:50%;right:-.7rem;top:-1.45rem;opacity:.4}
+    .campaign-template-art i{font-size:1.5rem;position:relative;z-index:1}
+    .campaign-template-art b{font-family:Georgia,serif;font-size:1rem;letter-spacing:.12em;position:relative;z-index:1}
+    .art-black-friday{background:radial-gradient(circle at 68% 36%,#806537 0,#302a22 32%,#111512 72%);color:#f1d5a0}
+    .art-tet{background:radial-gradient(circle at 72% 22%,rgba(236,181,104,.34),transparent 2.8rem),linear-gradient(135deg,#55151d,#8d2630 56%,#d19c55);color:#ffe9b0}
+    .art-tet::before{content:"✿  ❀  ✿";position:absolute;left:12%;bottom:-.15rem;font:1.6rem Georgia,serif;letter-spacing:.35rem;opacity:.45;transform:rotate(-8deg)}
+    .art-valentine{background:radial-gradient(circle at 75% 28%,#e8a5aa,#a84058 44%,#6a243a);color:#ffe9e5}
+    .art-women{background:linear-gradient(135deg,#e5cfb9,#c2937f 54%,#9d716c);color:#fff7ed}
+    .art-women-oct{background:linear-gradient(145deg,#c6ad8c,#8f795f 52%,#e6d7c3);color:#fff6e8}
+    .art-christmas{background:radial-gradient(circle at 70% 24%,#75846a,#254b3e 43%,#112e2a);color:#f3d891}
+    .art-summer{background:linear-gradient(135deg,#e6e0c6,#acbb93 54%,#758f78);color:#fdf8e8}
+    .art-custom{background:linear-gradient(135deg,#eee7d9,#cbd1bd 56%,#9bab99);color:#354b41}
     .campaign-template-title{margin:.55rem .15rem 0;font-size:.7rem;line-height:1.25;font-weight:800;color:var(--theme-heading,#242a26)}
     .campaign-template-subtitle{margin:.2rem .15rem 0;font-size:.59rem;line-height:1.3;color:var(--theme-text-muted,#77766f)}
     .campaign-selected-skus-wrap{display:flex;align-items:flex-start;gap:.65rem;flex-wrap:wrap;padding:.7rem .85rem;border-radius:.85rem;background:var(--theme-surface-subtle,#f7f5f1)}
@@ -1217,8 +1229,10 @@ body {
     .campaign-status-ended{color:#75756f;background:#f0efec}
     .campaign-event-card{overflow:hidden;box-shadow:0 8px 28px rgba(25,34,29,.045)}
     .campaign-event-card-top{display:grid;grid-template-columns:minmax(8rem,.38fr) minmax(0,1fr);min-height:100%}
-    .campaign-event-cover{position:relative;min-height:14rem;overflow:hidden;background:var(--bg-surface-subtle);display:flex;align-items:center;justify-content:center}
+    .campaign-event-cover{position:relative;min-height:14rem;overflow:hidden;background:linear-gradient(145deg,#263932,#8c7858);display:flex;align-items:center;justify-content:center}
+    .campaign-event-cover::after{content:"";position:absolute;inset:.65rem;border:1px solid rgba(255,255,255,.48);border-radius:50% 50% .7rem .7rem;pointer-events:none}
     .campaign-event-cover-img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;filter:saturate(.82)}
+    .campaign-event-cover-mark{font:2.7rem Georgia,serif;color:#f6deb2;z-index:1}
     .campaign-event-theme-tag{position:absolute;z-index:2;left:.7rem;bottom:.7rem;max-width:calc(100% - 1.4rem);padding:.3rem .55rem;border:1px solid rgba(255,255,255,.38);border-radius:999px;background:rgba(25,35,30,.7);color:#fff6e5;font-size:.57rem;font-weight:800;letter-spacing:.06em;backdrop-filter:blur(8px)}
     .campaign-event-content{padding:1.1rem;min-width:0;display:flex;flex-direction:column}
     .campaign-event-metrics{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.8rem}
@@ -1230,16 +1244,16 @@ body {
     .campaign-event-dates i{color:#a7814c;flex:none}
     .campaign-event-content>.campaign-sku-chips{margin-top:.7rem;min-height:1.25rem}
     .campaign-event-actions{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:auto;padding-top:.8rem}
-    .campaign-preview-panel{overflow:hidden;background:var(--bg-surface)}
+    .campaign-preview-panel{overflow:hidden;background:linear-gradient(160deg,rgba(251,249,244,.9),rgba(255,255,255,.6))}
     .campaign-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.1rem;border-bottom:1px solid rgba(128,117,96,.16)}
     .campaign-device-switch{display:inline-flex;padding:.2rem;border:1px solid rgba(128,117,96,.2);border-radius:.7rem;background:rgba(255,255,255,.8)}
     .campaign-device-switch button{display:inline-flex;align-items:center;gap:.4rem;padding:.48rem .62rem;border:0;border-radius:.52rem;color:#6f7169;background:transparent;font-size:.65rem;font-weight:800}
-    .campaign-device-switch button.is-active{color:#fff;background:#0B192C;box-shadow:none}
-    .campaign-preview-stage{padding:1rem;overflow-x:auto;background:var(--bg-surface-subtle)}
+    .campaign-device-switch button.is-active{color:#fff;background:#263b33;box-shadow:0 2px 7px rgba(24,37,31,.17)}
+    .campaign-preview-stage{padding:1rem;overflow-x:auto;background:radial-gradient(circle at 12% 18%,rgba(193,163,114,.09),transparent 22rem),#f2f0ea}
     .campaign-preview-viewport{width:100%;max-width:100%;margin:0 auto;transition:max-width .2s ease}
     .campaign-preview-stage[data-viewport="mobile"] .campaign-preview-viewport{max-width:390px}
-    .campaign-preview-render{--preview-bg:#0B192C;--preview-ink:#F8F3E8;--preview-accent:#C5A059;--preview-panel:#11223A;overflow:hidden;border:1px solid rgba(197,160,89,.4);border-radius:.7rem;background:var(--preview-bg);color:var(--preview-ink);box-shadow:0 8px 20px rgba(11,25,44,.14)}
-    .campaign-preview-banner{position:relative;min-height:13rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(8rem,.4fr) minmax(10rem,.48fr);align-items:center;gap:1rem;padding:1.35rem 1.5rem;overflow:hidden;background:#0B192C;color:#F8F3E8}
+    .campaign-preview-render{--preview-bg:#f5f0e7;--preview-ink:#27362e;--preview-accent:#9d7a47;--preview-panel:#fffdf9;overflow:hidden;border:1px solid rgba(71,69,59,.15);border-radius:1.15rem;background:var(--preview-bg);color:var(--preview-ink);box-shadow:0 15px 38px rgba(41,39,31,.14)}
+    .campaign-preview-banner{position:relative;min-height:13rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(8rem,.4fr) minmax(10rem,.48fr);align-items:center;gap:1rem;padding:1.35rem 1.5rem;overflow:hidden;background:linear-gradient(112deg,#121613,#36382e);color:#fff8e9}
     .campaign-preview-banner::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.28;background:radial-gradient(circle at 8% 15%,rgba(255,255,255,.26) 0 1px,transparent 1.5px);background-size:16px 16px}
     .campaign-preview-banner-copy,.campaign-preview-art,.campaign-preview-countdown{position:relative;z-index:1;min-width:0}
     .campaign-preview-kicker,.campaign-preview-products-heading small{display:block;color:var(--preview-accent);font-size:.57rem;font-weight:900;letter-spacing:.18em;text-transform:uppercase}
@@ -1247,7 +1261,9 @@ body {
     .campaign-preview-banner h3{margin:.55rem 0 0;font:700 clamp(1.45rem,3vw,2.5rem)/1.05 Georgia,serif;overflow-wrap:anywhere}
     .campaign-preview-banner p{max-width:34rem;margin:.5rem 0 0;color:rgba(255,255,255,.76);font-size:.76rem;line-height:1.55}
     .campaign-preview-cta{display:inline-flex;align-items:center;gap:.45rem;margin-top:.75rem;color:var(--preview-accent);font-size:.66rem;font-weight:900;letter-spacing:.03em}
-    .campaign-preview-art{position:relative;display:block;min-height:0;aspect-ratio:4/3;overflow:hidden;border:1px solid rgba(197,160,89,.62);border-radius:.45rem;background:#11223A;text-align:left}
+    .campaign-preview-art{display:flex;min-height:8rem;aspect-ratio:1/1;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;border:1px solid color-mix(in srgb,var(--preview-accent) 70%,transparent);border-radius:50% 50% .7rem .7rem;background:radial-gradient(ellipse at 50% 44%,rgba(255,255,255,.17),rgba(255,255,255,.02) 68%);box-shadow:inset 0 0 0 .35rem rgba(255,255,255,.035),0 10px 22px rgba(0,0,0,.18);text-align:center}
+    .campaign-preview-art span{font:2.1rem Georgia,serif;color:var(--preview-accent)}
+    .campaign-preview-art small{max-width:85%;color:rgba(255,255,255,.72);font-size:.56rem;line-height:1.3}
     .campaign-preview-countdown{display:flex;flex-direction:column;gap:.48rem;padding:.8rem;border:1px solid rgba(255,255,255,.17);border-radius:.8rem;background:rgba(255,255,255,.055)}
     .campaign-preview-countdown small{color:rgba(255,255,255,.64);font-size:.58rem;text-transform:uppercase;letter-spacing:.12em}
     .campaign-preview-countdown b{color:var(--preview-accent);font:700 .9rem/1.25 ui-monospace,monospace}
@@ -1268,85 +1284,23 @@ body {
     .campaign-preview-price em{padding:.13rem .32rem;border-radius:999px;background:#f4e8dc;color:#89513a;font-size:.5rem;font-style:normal;font-weight:900}
     .campaign-preview-empty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.55rem;min-height:5rem;border:1px dashed rgba(91,86,73,.25);border-radius:.75rem;color:#7e7c74;font-size:.72rem}
     .campaign-preview-empty i{color:#9c845d}
+    .campaign-preview-render[data-theme="black-friday"]{--preview-bg:#111411;--preview-ink:#fff6e6;--preview-accent:#d9b66e;--preview-panel:#1c211d}
+    .campaign-preview-render[data-theme="tet"]{--preview-bg:#f7e8dc;--preview-ink:#5a171f;--preview-accent:#d9aa61;--preview-panel:#fff9f1}
+    .campaign-preview-render[data-theme="valentine"]{--preview-bg:#fff1ef;--preview-ink:#713846;--preview-accent:#eaa1a5;--preview-panel:#fff9f7}
+    .campaign-preview-render[data-theme="women"]{--preview-bg:#f4eee5;--preview-ink:#5b5147;--preview-accent:#d5b68e;--preview-panel:#fffaf3}
+    .campaign-preview-render[data-theme="christmas"]{--preview-bg:#eaf0e9;--preview-ink:#f7eedf;--preview-accent:#d7bd73;--preview-panel:#f8f7f0}
+    .campaign-preview-render[data-theme="summer"]{--preview-bg:#f2f1e5;--preview-ink:#37483c;--preview-accent:#c8d29e;--preview-panel:#fffdf2}
+    .campaign-preview-render[data-theme="custom"]{--preview-bg:#f1efe5;--preview-ink:#314138;--preview-accent:#c6a878;--preview-panel:#fffdf8}
+    .campaign-preview-render[data-theme="tet"] .campaign-preview-banner{background:radial-gradient(circle at 78% 14%,rgba(237,188,113,.3),transparent 17rem),linear-gradient(112deg,#5a151d,#921f2b 53%,#321b20)}
+    .campaign-preview-render[data-theme="valentine"] .campaign-preview-banner{background:radial-gradient(circle at 88% 12%,rgba(244,197,195,.45),transparent 22rem),linear-gradient(112deg,#572d39,#9e5968)}
+    .campaign-preview-render[data-theme="women"] .campaign-preview-banner{background:linear-gradient(112deg,#62564b,#aa8b75 65%,#76675c)}
+    .campaign-preview-render[data-theme="christmas"] .campaign-preview-banner{background:radial-gradient(circle at 15% 0%,rgba(221,190,104,.22),transparent 16rem),linear-gradient(112deg,#123b32,#1e5745 66%,#4e3932)}
+    .campaign-preview-render[data-theme="summer"] .campaign-preview-banner{background:radial-gradient(circle at 83% 20%,rgba(243,227,170,.3),transparent 14rem),linear-gradient(112deg,#435e4d,#779477 66%,#c5b98d)}
+    .campaign-preview-render[data-theme="custom"] .campaign-preview-banner{background:radial-gradient(circle at 86% 16%,rgba(207,188,148,.26),transparent 17rem),linear-gradient(112deg,#263b33,#506554 68%,#b5a27d)}
     @media(max-width:900px){.campaign-template-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.campaign-event-card-top{grid-template-columns:minmax(7rem,.34fr) minmax(0,1fr)}.campaign-preview-banner{grid-template-columns:minmax(0,1fr) minmax(7rem,.35fr)}.campaign-preview-countdown{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center}.campaign-preview-countdown span{grid-column:1/-1}}
     @media(max-width:640px){.campaign-template-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.campaign-template-art{height:4.2rem}.campaign-template-title{font-size:.68rem}.campaign-template-subtitle{font-size:.56rem}.campaign-event-card-top{grid-template-columns:1fr}.campaign-event-cover{min-height:8.5rem;max-height:8.5rem}.campaign-event-cover-img{object-position:center 38%}.campaign-event-content{padding:.9rem}.campaign-event-actions button{flex:1 1 auto}.campaign-preview-toolbar{align-items:flex-start;flex-direction:column}.campaign-preview-toolbar>div:last-child{width:100%;justify-content:space-between}.campaign-preview-stage{padding:.55rem}.campaign-preview-banner{grid-template-columns:minmax(0,1fr) 4.7rem;gap:.6rem;padding:1rem}.campaign-preview-art{min-height:4.7rem}.campaign-preview-art span{font-size:1.4rem}.campaign-preview-art small{font-size:.47rem}.campaign-preview-countdown{grid-column:1/-1}.campaign-preview-banner h3{font-size:1.35rem}.campaign-preview-banner p{font-size:.68rem}.campaign-preview-products-heading{align-items:flex-start;flex-direction:column}.campaign-preview-products{grid-template-columns:1fr;padding-inline:.7rem}.campaign-preview-product-image{width:3.6rem}.campaign-device-switch button{padding:.45rem;font-size:.6rem}}
     @media(max-width:380px){.campaign-preview-banner{grid-template-columns:minmax(0,1fr) 3.8rem;padding:.8rem}.campaign-preview-art{min-height:3.8rem}.campaign-preview-cta{font-size:.59rem}.campaign-preview-toolbar>div:last-child{gap:.4rem}.campaign-preview-btn{padding-inline:.55rem}}
     @media(prefers-reduced-motion:reduce){.campaign-template-card,.campaign-preview-viewport{transition:none!important}}
-    /* Aurelia campaign studio — one premium floral system for every season. */
-    .campaign-workspace-heading{padding-bottom:.85rem;border-bottom:1px solid var(--accent-champagne-border)}
-    .campaign-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
-    .campaign-kpi-card{padding:.9rem 1rem;border:1px solid var(--border-color);border-radius:.8rem;background:var(--bg-surface);box-shadow:var(--shadow-card)}
-    .campaign-kpi-card p:first-child{font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
-    .campaign-kpi-card p:last-child{font:700 1.45rem/1.2 "Playfair Display",Georgia,serif;color:var(--text-heading)}
-    .campaign-editor{border-color:var(--accent-champagne-border)!important;background:var(--bg-surface)!important;box-shadow:var(--shadow-card)}
-    .campaign-template-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}
-    .campaign-template-card{gap:0;padding:.55rem;border-color:var(--border-color);border-radius:.7rem;background:var(--bg-surface);box-shadow:none;transition:border-color .2s ease,background-color .2s ease,transform .2s ease}
-    .campaign-template-card:hover{transform:translateY(-1px);border-color:var(--accent-champagne-border);box-shadow:none}
-    .campaign-template-card.is-selected{border-color:#C5A059;background:var(--accent-champagne-bg);box-shadow:inset 0 0 0 1px rgba(197,160,89,.18)}
-    .campaign-template-card:focus-visible{outline:2px solid #C5A059;outline-offset:2px}
-    .campaign-template-art{display:block;width:100%;height:auto;aspect-ratio:4/3;padding:0;border:1px solid var(--border-subtle);border-radius:.45rem;background:var(--bg-surface-subtle);overflow:hidden}
-    .campaign-template-art img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .45s ease}
-    .campaign-template-card:hover .campaign-template-art img{transform:scale(1.025)}
-    .campaign-template-title{margin:.58rem .1rem 0;font-size:.78rem;line-height:1.35;font-weight:800;color:var(--text-heading)}
-    .campaign-template-subtitle{margin:.2rem .1rem .12rem;font-size:.66rem;line-height:1.4;color:var(--text-secondary)}
-    .campaign-theme-note{color:var(--accent-champagne);font-size:.7rem;letter-spacing:.09em}
-    .campaign-selected-skus-wrap{border:1px solid var(--border-subtle);background:var(--bg-surface-subtle)}
-    .campaign-sku-chips span{border-color:var(--accent-champagne-border);border-radius:.3rem;background:var(--accent-champagne-bg);color:var(--text-heading);font-size:.68rem}
-    .campaign-status{padding:.32rem .58rem;border:1px solid var(--border-color);border-radius:.3rem;background:var(--bg-surface-subtle);color:var(--text-secondary);font-size:.66rem}
-    .campaign-status::before{width:.42rem;height:.42rem;background:#C5A059}
-    .campaign-status-draft,.campaign-status-scheduled,.campaign-status-live,.campaign-status-paused,.campaign-status-ended{border-color:var(--accent-champagne-border);background:var(--accent-champagne-bg);color:var(--text-heading)}
-    .campaign-event-card{border-color:var(--accent-champagne-border)!important;border-radius:.8rem;background:var(--bg-surface);box-shadow:var(--shadow-card);transition:border-color .2s ease,box-shadow .2s ease}
-    .campaign-event-card:hover{border-color:rgba(197,160,89,.68)!important;box-shadow:var(--shadow-elevated)}
-    .campaign-event-card-top{grid-template-columns:minmax(9rem,.4fr) minmax(0,1fr)}
-    .campaign-event-cover{min-height:15rem;background:var(--bg-surface-subtle)}
-    .campaign-event-cover-img{filter:none;transition:transform .55s ease}
-    .campaign-event-card:hover .campaign-event-cover-img{transform:scale(1.025)}
-    .campaign-event-theme-tag{left:.65rem;bottom:.65rem;padding:.34rem .5rem;border:1px solid rgba(197,160,89,.5);border-radius:.3rem;background:rgba(11,25,44,.88);color:#F8F3E8;font-size:.64rem;backdrop-filter:blur(3px)}
-    .campaign-event-content{padding:1rem 1.1rem}
-    .campaign-event-content>div:first-child p{font-size:.64rem!important;letter-spacing:.13em!important}
-    .campaign-event-content h3{font-size:1.18rem;line-height:1.25}
-    .campaign-event-metrics{gap:.8rem;margin-top:.85rem;padding:.65rem 0;border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle)}
-    .campaign-event-metrics>span{gap:.2rem;padding:.1rem .25rem;border-radius:0;background:transparent}
-    .campaign-event-metrics small{font-size:.64rem;color:var(--text-muted)}
-    .campaign-event-metrics b{font:700 1.12rem/1.2 "Playfair Display",Georgia,serif;color:var(--text-heading)}
-    .campaign-event-dates{gap:.38rem;margin-top:.72rem;color:var(--text-secondary);font-size:.68rem}
-    .campaign-event-dates i{color:var(--accent-champagne)}
-    .campaign-event-content>.campaign-sku-chips{margin-top:.7rem}
-    .campaign-event-actions{gap:.45rem;padding-top:.9rem}
-    .campaign-preview-panel{border-color:var(--border-color);background:var(--bg-surface)}
-    .campaign-preview-toolbar{border-bottom-color:var(--border-subtle)}
-    .campaign-preview-stage{background:var(--bg-surface-subtle)}
-    #campaign-preview-render{--preview-bg:#0B192C;--preview-ink:#F8F3E8;--preview-accent:#C5A059;--preview-panel:#11223A;border-color:rgba(197,160,89,.4);border-radius:.7rem;background:var(--preview-bg);color:var(--preview-ink);box-shadow:0 8px 20px rgba(11,25,44,.14)}
-    #campaign-preview-render .campaign-preview-banner{grid-template-columns:minmax(0,1fr) minmax(8rem,11rem) minmax(10rem,.48fr);min-height:13rem;background:#0B192C;color:#F8F3E8}
-    #campaign-preview-render .campaign-preview-banner::before{opacity:.17;background-image:radial-gradient(rgba(197,160,89,.42) .65px,transparent .75px);background-size:16px 16px}
-    #campaign-preview-render .campaign-preview-kicker,#campaign-preview-render .campaign-preview-products-heading small{color:#D4AF37;font-size:.65rem}
-    #campaign-preview-render .campaign-preview-discount{border-color:rgba(197,160,89,.55);border-radius:.3rem;color:#E6CC91;font-size:.68rem}
-    #campaign-preview-render .campaign-preview-banner h3{color:#F8F3E8}
-    #campaign-preview-render .campaign-preview-banner p{color:#C7CED8;font-size:.8rem}
-    #campaign-preview-render .campaign-preview-cta{color:#D4AF37;font-size:.72rem}
-    #campaign-preview-render .campaign-preview-art{position:relative;display:block;min-height:0;aspect-ratio:4/3;overflow:hidden;border:1px solid rgba(197,160,89,.62);border-radius:.45rem;background:#11223A;box-shadow:none;text-align:left}
-    #campaign-preview-render .campaign-preview-art img{display:block;width:100%;height:100%;object-fit:cover}
-    #campaign-preview-render .campaign-preview-art figcaption{position:absolute;right:.4rem;bottom:.4rem;left:.4rem;padding:.28rem .4rem;background:rgba(11,25,44,.86);color:#F8F3E8;font-size:.62rem;line-height:1.3}
-    #campaign-preview-render .campaign-preview-countdown{border-color:rgba(197,160,89,.3);border-radius:.4rem;background:rgba(255,255,255,.045)}
-    #campaign-preview-render .campaign-preview-countdown small{color:#C7CED8;font-size:.64rem}
-    #campaign-preview-render .campaign-preview-countdown b{color:#E6CC91;font-size:.92rem}
-    #campaign-preview-render .campaign-preview-countdown span{color:#C7CED8;font-size:.62rem}
-    #campaign-preview-render .campaign-preview-products-heading{align-items:center;border-top:1px solid rgba(197,160,89,.22)}
-    #campaign-preview-render .campaign-preview-products-heading h4{color:#F8F3E8;font-size:1.3rem}
-    #campaign-preview-render .campaign-preview-products-heading>span{color:#C7CED8;font-size:.68rem}
-    #campaign-preview-render .campaign-preview-product{border-color:rgba(197,160,89,.22);border-radius:.45rem;background:var(--preview-panel)}
-    #campaign-preview-render .campaign-preview-product-image{border-radius:.3rem;background:#0B192C}
-    #campaign-preview-render .campaign-preview-product-copy>span{color:#C7B98E;font-size:.6rem}
-    #campaign-preview-render .campaign-preview-product-copy>strong{color:#F8F3E8;font-size:.8rem}
-    #campaign-preview-render .campaign-preview-price del{color:#C7CED8;font-size:.62rem}
-    #campaign-preview-render .campaign-preview-price b{color:#F2DFB5;font-size:.72rem}
-    #campaign-preview-render .campaign-preview-price em{border:1px solid rgba(197,160,89,.32);border-radius:.25rem;background:rgba(197,160,89,.1);color:#E6CC91;font-size:.58rem}
-    #campaign-preview-render .campaign-preview-empty{border-color:rgba(197,160,89,.3);border-radius:.4rem;color:#C7CED8;font-size:.76rem}
-    #campaign-preview-render[data-theme] .campaign-preview-banner{background:#0B192C}
-    @media(max-width:900px){.campaign-event-card-top{grid-template-columns:minmax(8rem,.36fr) minmax(0,1fr)}#campaign-preview-render .campaign-preview-banner{grid-template-columns:minmax(0,1fr) minmax(7rem,.42fr)}#campaign-preview-render .campaign-preview-countdown{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center}#campaign-preview-render .campaign-preview-countdown span{grid-column:1/-1}}
-    @media(max-width:640px){.campaign-overview-grid{grid-template-columns:1fr 1fr}.campaign-template-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.campaign-template-card{padding:.45rem}.campaign-template-title{font-size:.76rem}.campaign-template-subtitle{font-size:.64rem}.campaign-event-card-top{grid-template-columns:1fr}.campaign-event-cover{min-height:9.5rem;max-height:9.5rem}.campaign-event-content{padding:.9rem}.campaign-event-actions button{flex:1 1 auto}#campaign-preview-render .campaign-preview-banner{grid-template-columns:minmax(0,1fr) 6.2rem;gap:.7rem;padding:1rem}#campaign-preview-render .campaign-preview-art{grid-column:2;grid-row:1;align-self:center}#campaign-preview-render .campaign-preview-countdown{grid-column:1/-1}#campaign-preview-render .campaign-preview-banner h3{font-size:1.45rem}#campaign-preview-render .campaign-preview-banner p{font-size:.74rem}#campaign-preview-render .campaign-preview-products-heading{align-items:flex-start;flex-direction:column}#campaign-preview-render .campaign-preview-products{grid-template-columns:1fr;padding-inline:.75rem}#campaign-preview-render .campaign-preview-product-image{width:3.8rem}}
-    @media(max-width:380px){.campaign-overview-grid{grid-template-columns:1fr}.campaign-event-content{padding:.8rem}#campaign-preview-render .campaign-preview-banner{grid-template-columns:minmax(0,1fr) 5rem;padding:.8rem}#campaign-preview-render .campaign-preview-art{min-width:5rem}#campaign-preview-render .campaign-preview-toolbar>div:last-child{gap:.4rem}}
-    @media(prefers-reduced-motion:reduce){.campaign-template-card,.campaign-template-art img,.campaign-event-card,.campaign-event-cover-img,.campaign-preview-viewport{transition:none!important}}
   </style>
 </head>
 
@@ -1971,32 +1925,32 @@ body {
         <!-- =============================================================== -->
         <!-- TAB 4: CẤU HÌNH KẾT NỐI GOOGLE APPS SCRIPT                      -->
         <!-- =============================================================== -->
-        <section id="workspace-view-events" class="hidden space-y-5 campaign-workspace">
-          <div class="campaign-workspace-heading flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <section id="workspace-view-events" class="hidden space-y-5">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
             <div><p class="text-xs font-bold uppercase tracking-widest theme-champagne-text">Campaign workspace</p><h2 class="font-serif text-2xl font-bold theme-heading mt-1">Quản lý sự kiện &amp; khuyến mãi</h2><p class="text-sm theme-text-secondary mt-1">Tạo chương trình, đặt lịch và chọn sản phẩm áp dụng. Mỗi sản phẩm chỉ thuộc tối đa một sự kiện trong cùng khoảng thời gian.</p></div>
             <button type="button" onclick="resetEventForm()" class="theme-btn-primary px-4 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2"><i class="fa-solid fa-plus"></i> Tạo sự kiện</button>
           </div>
-          <div class="campaign-overview-grid">
-            <div class="campaign-kpi-card"><p>Tổng sự kiện</p><p id="event-kpi-total" class="mt-1">0</p></div>
-            <div class="campaign-kpi-card"><p>Đang diễn ra</p><p id="event-kpi-live" class="mt-1">0</p></div>
-            <div class="campaign-kpi-card"><p>Đã lên lịch</p><p id="event-kpi-scheduled" class="mt-1">0</p></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="theme-surface rounded-2xl border p-4"><p class="text-xs theme-text-muted">Tổng sự kiện</p><p id="event-kpi-total" class="text-2xl font-bold theme-heading mt-1">0</p></div>
+            <div class="theme-surface rounded-2xl border p-4"><p class="text-xs theme-text-muted">Đang diễn ra</p><p id="event-kpi-live" class="text-2xl font-bold text-emerald-600 mt-1">0</p></div>
+            <div class="theme-surface rounded-2xl border p-4"><p class="text-xs theme-text-muted">Đã lên lịch</p><p id="event-kpi-scheduled" class="text-2xl font-bold text-amber-600 mt-1">0</p></div>
           </div>
-          <div id="event-editor" class="hidden theme-surface rounded-2xl border p-5 sm:p-6 space-y-5 campaign-editor">
+          <div id="event-editor" class="hidden theme-surface rounded-2xl border p-5 sm:p-6 space-y-5">
             <div class="flex items-center justify-between gap-3"><div><h3 id="event-editor-title" class="font-serif text-lg font-bold theme-heading">Tạo sự kiện mới</h3><p class="text-xs theme-text-secondary mt-1">Một mức giảm chung cho toàn bộ sản phẩm được chọn.</p></div><button type="button" onclick="closeEventEditor()" class="theme-btn-secondary rounded-lg px-3 py-2 text-sm"><i class="fa-solid fa-xmark"></i></button></div>
             <input type="hidden" id="event-id">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="md:col-span-2 space-y-2.5">
-                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2"><div><span class="text-xs font-bold theme-heading">Chọn dịp mùa vụ</span><p class="text-xs theme-text-secondary mt-1">Mẫu sẽ điền sẵn tên chiến dịch; ảnh hoa lấy từ catalog thật và storefront dùng chung nhận diện Aurelia.</p></div><span class="campaign-theme-note">AURELIA FLORAL · SEASONAL EDIT</span></div>
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2"><div><span class="text-xs font-bold theme-heading">Chọn ngôn ngữ thị giác</span><p class="text-[11px] theme-text-secondary mt-1">Chủ đề storefront được suy ra từ tên chiến dịch; giữ từ khóa mùa vụ trong tiêu đề để theme tiếp tục nhận diện.</p></div><span class="campaign-theme-note"><i class="fa-solid fa-sparkles"></i> Aurelia Seasonal Studio</span></div>
                 <select id="event-template" onchange="applyEventTemplate()" class="hidden" aria-hidden="true" tabindex="-1"><option value="custom">Tự tạo sự kiện</option><option value="black-friday">Black Friday</option><option value="tet">Tết Nguyên Đán</option><option value="valentine">Valentine</option><option value="march-8">Quốc tế Phụ nữ 8/3</option><option value="october-20">Ngày Phụ nữ Việt Nam 20/10</option><option value="christmas">Giáng sinh</option><option value="summer">Khuyến mãi mùa hè</option></select>
                 <div id="campaign-template-cards" class="campaign-template-grid" role="group" aria-label="Chọn chủ đề chiến dịch">
-                  <button type="button" class="campaign-template-card" data-campaign-template="black-friday" aria-pressed="false" onclick="selectCampaignTemplate('black-friday')"><span class="campaign-template-art" data-campaign-template-art="black-friday" aria-hidden="true"></span><span class="campaign-template-title">Black Friday</span><span class="campaign-template-subtitle">Noir · champagne · floral edit</span></button>
-                  <button type="button" class="campaign-template-card" data-campaign-template="tet" aria-pressed="false" onclick="selectCampaignTemplate('tet')"><span class="campaign-template-art" data-campaign-template-art="tet" aria-hidden="true"></span><span class="campaign-template-title">Tết Nguyên Đán</span><span class="campaign-template-subtitle">Hoa xuân · sắc lụa</span></button>
-                  <button type="button" class="campaign-template-card" data-campaign-template="valentine" aria-pressed="false" onclick="selectCampaignTemplate('valentine')"><span class="campaign-template-art" data-campaign-template-art="valentine" aria-hidden="true"></span><span class="campaign-template-title">Valentine</span><span class="campaign-template-subtitle">Aurelia · with love</span></button>
-                  <button type="button" class="campaign-template-card" data-campaign-template="march-8" aria-pressed="false" onclick="selectCampaignTemplate('march-8')"><span class="campaign-template-art" data-campaign-template-art="march-8" aria-hidden="true"></span><span class="campaign-template-title">Quốc tế Phụ nữ 8/3</span><span class="campaign-template-subtitle">Gift edit · hoa tuyển chọn</span></button>
-                  <button type="button" class="campaign-template-card" data-campaign-template="october-20" aria-pressed="false" onclick="selectCampaignTemplate('october-20')"><span class="campaign-template-art" data-campaign-template-art="october-20" aria-hidden="true"></span><span class="campaign-template-title">Phụ nữ Việt Nam 20/10</span><span class="campaign-template-subtitle">Botanical · dịu dàng</span></button>
-                  <button type="button" class="campaign-template-card" data-campaign-template="christmas" aria-pressed="false" onclick="selectCampaignTemplate('christmas')"><span class="campaign-template-art" data-campaign-template-art="christmas" aria-hidden="true"></span><span class="campaign-template-title">Giáng sinh</span><span class="campaign-template-subtitle">Noël · hoa mùa lễ</span></button>
-                  <button type="button" class="campaign-template-card" data-campaign-template="summer" aria-pressed="false" onclick="selectCampaignTemplate('summer')"><span class="campaign-template-art" data-campaign-template-art="summer" aria-hidden="true"></span><span class="campaign-template-title">Summer Sale</span><span class="campaign-template-subtitle">Botanical summer edit</span></button>
-                  <button type="button" class="campaign-template-card is-selected" data-campaign-template="custom" aria-pressed="true" onclick="selectCampaignTemplate('custom')"><span class="campaign-template-art" data-campaign-template-art="custom" aria-hidden="true"></span><span class="campaign-template-title">Aurelia Signature</span><span class="campaign-template-subtitle">Hoa nghệ thuật · dấu ấn riêng</span></button>
+                  <button type="button" class="campaign-template-card" data-campaign-template="black-friday" aria-pressed="false" onclick="selectCampaignTemplate('black-friday')"><span class="campaign-template-art art-black-friday"><i class="fa-solid fa-sun"></i><b>01</b></span><span class="campaign-template-title">Black Friday</span><span class="campaign-template-subtitle">Đen · champagne · foil</span></button>
+                  <button type="button" class="campaign-template-card" data-campaign-template="tet" aria-pressed="false" onclick="selectCampaignTemplate('tet')"><span class="campaign-template-art art-tet"><i class="fa-solid fa-fan"></i><b>春</b></span><span class="campaign-template-title">Tết Nguyên Đán</span><span class="campaign-template-subtitle">Đỏ rượu · champagne · hoa mai &amp; hoa đào</span></button>
+                  <button type="button" class="campaign-template-card" data-campaign-template="valentine" aria-pressed="false" onclick="selectCampaignTemplate('valentine')"><span class="campaign-template-art art-valentine"><i class="fa-solid fa-heart"></i><b>LOVE</b></span><span class="campaign-template-title">Valentine</span><span class="campaign-template-subtitle">Rose · hồng phấn · mềm</span></button>
+                  <button type="button" class="campaign-template-card" data-campaign-template="march-8" aria-pressed="false" onclick="selectCampaignTemplate('march-8')"><span class="campaign-template-art art-women"><i class="fa-solid fa-gift"></i><b>08</b></span><span class="campaign-template-title">Quốc tế Phụ nữ 8/3</span><span class="campaign-template-subtitle">Kem · nude · quà tặng</span></button>
+                  <button type="button" class="campaign-template-card" data-campaign-template="october-20" aria-pressed="false" onclick="selectCampaignTemplate('october-20')"><span class="campaign-template-art art-women art-women-oct"><i class="fa-solid fa-ribbon"></i><b>20</b></span><span class="campaign-template-title">Phụ nữ Việt Nam 20/10</span><span class="campaign-template-subtitle">Champagne · botanical</span></button>
+                  <button type="button" class="campaign-template-card" data-campaign-template="christmas" aria-pressed="false" onclick="selectCampaignTemplate('christmas')"><span class="campaign-template-art art-christmas"><i class="fa-solid fa-star"></i><b>NOËL</b></span><span class="campaign-template-title">Giáng sinh</span><span class="campaign-template-subtitle">Thông · vang · ánh nến</span></button>
+                  <button type="button" class="campaign-template-card" data-campaign-template="summer" aria-pressed="false" onclick="selectCampaignTemplate('summer')"><span class="campaign-template-art art-summer"><i class="fa-solid fa-leaf"></i><b>ÉTÉ</b></span><span class="campaign-template-title">Summer Sale</span><span class="campaign-template-subtitle">Nắng tự nhiên · lá non</span></button>
+                  <button type="button" class="campaign-template-card is-selected" data-campaign-template="custom" aria-pressed="true" onclick="selectCampaignTemplate('custom')"><span class="campaign-template-art art-custom"><i class="fa-solid fa-spa"></i><b>A</b></span><span class="campaign-template-title">Aurelia Signature</span><span class="campaign-template-subtitle">Ivory · sage · hoa chủ đạo</span></button>
                 </div>
               </div>
               <label class="space-y-1.5"><span class="text-xs font-bold theme-heading">Tên sự kiện *</span><input id="event-name" maxlength="100" class="theme-input w-full rounded-xl px-3 py-2.5" placeholder="Ví dụ: Tết Nguyên Đán 2027"></label>
@@ -2020,7 +1974,7 @@ body {
             <div class="flex flex-wrap justify-end gap-2 border-t theme-border-subtle pt-4"><button type="button" onclick="closeEventEditor()" class="theme-btn-secondary rounded-xl px-4 py-2.5 text-sm font-semibold">Hủy</button><button type="button" id="event-save-btn" onclick="saveAdminEvent()" class="theme-btn-primary rounded-xl px-5 py-2.5 text-sm font-semibold"><i class="fa-solid fa-floppy-disk mr-1"></i> Lưu sự kiện</button></div>
             <p id="event-form-error" class="hidden text-sm text-red-600 font-semibold" role="alert"></p>
           </div>
-          <div id="events-list" class="grid grid-cols-1 xl:grid-cols-2 gap-4 campaign-event-list"><div class="theme-surface rounded-2xl border p-6 text-sm theme-text-secondary">Đang tải sự kiện...</div></div>
+          <div id="events-list" class="grid grid-cols-1 xl:grid-cols-2 gap-4"><div class="theme-surface rounded-2xl border p-6 text-sm theme-text-secondary">Đang tải sự kiện...</div></div>
         </section>
 
         <section id="workspace-view-settings" class="hidden max-w-2xl space-y-5">
@@ -3511,7 +3465,6 @@ body {
             catalogSyncedFromSheets = false;
           }
           updateCatalogStatsAndBadges();
-          syncCampaignTemplateArtwork();
           populateQuickProductSelect();
           if (activeWorkspaceTab === 'catalog') renderCatalogDirectory();
           if (showToastMsg) {
@@ -4040,10 +3993,10 @@ body {
         const [statusKey, statusLabel] = statusMeta[status] || ['scheduled', status];
         const theme = resolveCampaignTheme(ev.name);
         const skus = Array.isArray(ev.productSkus) ? ev.productSkus : [];
-        const firstProduct = PRODUCT_CATALOG.find(p => skus.includes(p.sku) && p.image) || getCampaignArtworkProduct(resolveCampaignTemplateKey(ev.name));
+        const firstProduct = PRODUCT_CATALOG.find(p => skus.includes(p.sku));
         const cover = firstProduct && firstProduct.image
-          ? '<img class="campaign-event-cover-img" src="' + escapeHtml(firstProduct.image) + '" alt="' + escapeHtml(firstProduct.name || ev.name) + '" loading="lazy" decoding="async">'
-          : '<span class="campaign-event-cover-empty" aria-hidden="true"></span>';
+          ? '<img class="campaign-event-cover-img" src="' + escapeHtml(firstProduct.image) + '" alt="" loading="lazy" decoding="async">'
+          : '<span class="campaign-event-cover-mark">' + escapeHtml(theme.mark) + '</span>';
         const discount = ev.discountType === 'percent' ? Number(ev.discountValue) + '%' : formatVnd(ev.discountValue);
         const toggleTo = ev.status === 'paused' ? 'scheduled' : 'paused';
         const toggleLabel = ev.status === 'paused' ? 'Kích hoạt lại' : 'Tạm dừng';
@@ -4051,47 +4004,19 @@ body {
       }).join('');
     }
 
+    // Registry theo sự kiện: mỗi lễ hội có một key và một visual theme duy nhất.
+    // Có thể bổ sung các key tương lai (valentine, march-8, teacher-day-20-11)
+    // mà không thay đổi luồng preview, lưu hoặc render campaign.
     const CAMPAIGN_THEMES = {
-      'black-friday': { id:'black-friday', label:'Noir & champagne', title:'Black Friday', markoff:'Aurelia private edit' },
-      tet: { id:'tet', label:'Tết floral edit', title:'Tết Nguyên Đán', markoff:'Xuân an khang' },
-      valentine: { id:'valentine', label:'Valentine floral edit', title:'Valentine', markoff:'With love' },
-      'march-8': { id:'women', label:'Gift atelier', title:'Quốc tế Phụ nữ 8/3', markoff:'A gift in bloom' },
-      'october-20': { id:'women', label:'Botanical edit', title:'Ngày Phụ nữ Việt Nam 20/10', markoff:'Aurelia gift edit' },
-      christmas: { id:'christmas', label:'Noël floral edit', title:'Giáng sinh', markoff:'Season of giving' },
-      summer: { id:'summer', label:'Summer floral edit', title:'Summer Sale', markoff:'Botanical summer' },
-      custom: { id:'custom', label:'Aurelia signature', title:'Aurelia Floral', markoff:'Aurelia Floral boutique' }
+      'black-friday': { id:'black-friday', label:'Noir & champagne', mark:'BF', title:'Black Friday', art:'Ánh kim & hoa tuyển chọn', markoff:'Aurelia private edit' },
+      tet: { id:'tet', label:'Tết Nguyên Đán', mark:'春', title:'Tết Nguyên Đán', art:'Đỏ rượu vang · champagne · hoa mai & hoa đào', markoff:'Aurelia Lunar New Year' },
+      valentine: { id:'valentine', label:'Rose atelier', mark:'♥', title:'Valentine', art:'Một món quà bằng hoa', markoff:'With love' },
+      'march-8': { id:'women', label:'Gift atelier', mark:'08', title:'Quốc tế Phụ nữ 8/3', art:'Dành tặng người thương quý', markoff:'A gift in bloom' },
+      'october-20': { id:'women', label:'Botanical nude', mark:'20', title:'Ngày Phụ nữ Việt Nam 20/10', art:'Vẻ đẹp dịu dàng, bền lâu', markoff:'Aurelia gift edit' },
+      christmas: { id:'christmas', label:'Noël forest', mark:'✦', title:'Giáng sinh', art:'Sắc hoa mùa lễ hội', markoff:'Season of giving' },
+      summer: { id:'summer', label:'Solstice garden', mark:'☼', title:'Summer Sale', art:'Ánh nắng chạm lên cánh hoa', markoff:'Botanical summer' },
+      custom: { id:'custom', label:'Aurelia signature', mark:'AF', title:'Aurelia Floral', art:'Hoa nghệ thuật theo dấu ấn riêng', markoff:'Aurelia Floral boutique' }
     };
-    const CAMPAIGN_ART_SKUS = {
-      'black-friday':'HL-08', tet:'HL-20', valentine:'HL-17', 'march-8':'HL-03',
-      'october-20':'HL-06', christmas:'HL-18', summer:'HL-10', custom:'HL-01'
-    };
-
-    function getCampaignArtworkProduct(templateKey) {
-      const preferredSku = CAMPAIGN_ART_SKUS[templateKey] || CAMPAIGN_ART_SKUS.custom;
-      return PRODUCT_CATALOG.find(product => String(product.sku || '').toUpperCase() === preferredSku && product.image)
-        || PRODUCT_CATALOG.find(product => product.image)
-        || null;
-    }
-
-    function syncCampaignTemplateArtwork() {
-      document.querySelectorAll('[data-campaign-template-art]').forEach(artwork => {
-        const product = getCampaignArtworkProduct(artwork.dataset.campaignTemplateArt);
-        const imageUrl = product?.image ? normalizeProductImageUrl(product.image) || product.image : '';
-        if (!imageUrl) {
-          artwork.replaceChildren();
-          delete artwork.dataset.artImage;
-          return;
-        }
-        if (artwork.dataset.artImage === imageUrl && artwork.querySelector('img')) return;
-        const image = document.createElement('img');
-        image.src = imageUrl;
-        image.alt = '';
-        image.loading = 'lazy';
-        image.decoding = 'async';
-        artwork.replaceChildren(image);
-        artwork.dataset.artImage = imageUrl;
-      });
-    }
     const CAMPAIGN_TEMPLATE_NAMES = {
       'black-friday':'Black Friday', tet:'Tết Nguyên Đán', valentine:'Valentine',
       'march-8':'Quốc tế Phụ nữ 8/3', 'october-20':'Ngày Phụ nữ Việt Nam 20/10',
@@ -4120,7 +4045,6 @@ body {
     }
 
     function syncCampaignTemplateCards() {
-      syncCampaignTemplateArtwork();
       const title = document.getElementById('event-name')?.value || '';
       const key = title.trim() ? resolveCampaignTemplateKey(title) : (document.getElementById('event-template')?.value || 'custom');
       document.querySelectorAll('[data-campaign-template]').forEach(card => {
@@ -4203,19 +4127,15 @@ body {
         timerValue = days + ' ngày  ' + String(hours).padStart(2,'0') + ' : ' + String(minutes).padStart(2,'0');
       }
       const selected = Array.from(eventSelectedSkus).map(sku => PRODUCT_CATALOG.find(p => String(p.sku).toUpperCase() === String(sku).toUpperCase())).filter(Boolean).slice(0, 3);
-      const artProduct = selected.find(product => product.image) || getCampaignArtworkProduct(resolveCampaignTemplateKey(name));
-      const artMarkup = artProduct?.image
-        ? '<figure class="campaign-preview-art"><img src="' + escapeHtml(artProduct.image) + '" alt="' + escapeHtml(artProduct.name || name) + '" loading="lazy" decoding="async"><figcaption>' + escapeHtml(artProduct.name || 'Aurelia floral edit') + '</figcaption></figure>'
-        : '<figure class="campaign-preview-art" aria-hidden="true"></figure>';
       const productsMarkup = selected.length ? selected.map(product => {
         const base = Math.max(0, Number(product.retail) || 0);
         const raw = discountType === 'fixed' ? discountValue : Math.round(base * Math.min(100, discountValue) / 100);
         const final = Math.max(0, Math.round(base - Math.min(base, raw)));
         return '<article class="campaign-preview-product"><div class="campaign-preview-product-image"><img src="' + escapeHtml(product.image || '') + '" alt="' + escapeHtml(product.name) + '" loading="lazy"></div><div class="campaign-preview-product-copy"><span>' + escapeHtml(product.sku) + ' · ' + escapeHtml(product.category || 'Aurelia Floral') + '</span><strong>' + escapeHtml(product.name) + '</strong><div class="campaign-preview-price"><del>' + formatVnd(base) + '</del><b>' + formatVnd(final) + '</b><em>' + escapeHtml(discountLabel) + '</em></div></div></article>';
-      }).join('') : '<div class="campaign-preview-empty"><span>Chọn SKU để xem sản phẩm và giá ưu đãi trong bộ sưu tập.</span></div>';
+      }).join('') : '<div class="campaign-preview-empty"><i class="fa-solid fa-seedling"></i><span>Chọn SKU để xem thẻ hoa và giá ưu đãi.</span></div>';
       const status = document.getElementById('event-status')?.value === 'draft' ? 'Bản nháp · chưa kích hoạt' : 'Lên lịch · thời gian theo cấu hình';
       target.dataset.theme = theme.id;
-      target.innerHTML = '<div class="campaign-preview-banner" data-theme="' + theme.id + '"><div class="campaign-preview-banner-copy"><span class="campaign-preview-kicker">' + escapeHtml(theme.markoff) + ' · AURELIA FLORAL</span><span class="campaign-preview-discount">' + escapeHtml(discountLabel) + '</span><h3>' + escapeHtml(name) + '</h3><p>' + escapeHtml(description) + '</p><span class="campaign-preview-cta">Khám phá bộ sưu tập <i class="fa-solid fa-arrow-right"></i></span></div>' + artMarkup + '<div class="campaign-preview-countdown"><small>' + escapeHtml(timerLabel) + '</small><b>' + escapeHtml(timerValue) + '</b><span>' + escapeHtml(status) + '</span></div></div><div class="campaign-preview-products-heading"><div><small>CURATED FOR THIS SEASON</small><h4>Sản phẩm trong chiến dịch</h4></div><span>' + eventSelectedSkus.size + ' SKU đã chọn</span></div><div class="campaign-preview-products">' + productsMarkup + '</div>';
+      target.innerHTML = '<div class="campaign-preview-banner" data-theme="' + theme.id + '"><div class="campaign-preview-banner-copy"><span class="campaign-preview-kicker">' + escapeHtml(theme.markoff) + ' · AURELIA FLORAL</span><span class="campaign-preview-discount">' + escapeHtml(discountLabel) + '</span><h3>' + escapeHtml(name) + '</h3><p>' + escapeHtml(description) + '</p><span class="campaign-preview-cta">Khám phá bộ sưu tập <i class="fa-solid fa-arrow-right"></i></span></div><div class="campaign-preview-art"><span>' + escapeHtml(theme.mark) + '</span><small>' + escapeHtml(theme.art) + '</small></div><div class="campaign-preview-countdown"><small>' + escapeHtml(timerLabel) + '</small><b>' + escapeHtml(timerValue) + '</b><span>' + escapeHtml(status) + '</span></div></div><div class="campaign-preview-products-heading"><div><small>CURATED FOR THIS SEASON</small><h4>Sản phẩm trong chiến dịch</h4></div><span>' + eventSelectedSkus.size + ' SKU đã chọn</span></div><div class="campaign-preview-products">' + productsMarkup + '</div>';
     }
 
     function setupCampaignWorkspaceUI() {
