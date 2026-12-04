@@ -3995,8 +3995,9 @@
           setPricingMode(pricingMode);
           updateWishlistBadge();
           if (typeof renderCart === 'function') renderCart();
-          renderBlackFridayOffer();
         }
+        renderBlackFridayOffer();
+        updateBlackFridayCountdown();
       } catch (e) { }
     }
 
@@ -4775,11 +4776,16 @@
     }
 
     function isProductEligibleForBlackFriday(product) {
-      if (!isBlackFridayActive()) return false;
+      if (!product || !isBlackFridayActive()) return false;
+
       const config = SHOP_CONFIG.blackFriday || {};
-      if (config.applyToAllProducts !== false) return true;
-      if (Array.isArray(config.featuredIds) && config.featuredIds.includes(product.id)) return true;
-      return true;
+
+      // Nếu áp dụng toàn bộ sản phẩm thì cho phép.
+      if (config.applyToAllProducts === true) return true;
+
+      // Nếu không áp dụng toàn bộ thì chỉ cho SKU được chọn.
+      return Array.isArray(config.featuredIds) &&
+        config.featuredIds.includes(product.id);
     }
 
     function getBlackFridayDiscountRate() {
@@ -5070,15 +5076,41 @@
 
     function syncSeasonalEventVisibility() {
       const config = SHOP_CONFIG.blackFriday || {};
-      const isEnabled = config.enabled !== false;
+
+      const now = Date.now();
+      const startAt = new Date(config.startsAt).getTime();
+      const endAt = new Date(config.endsAt).getTime();
+
+      // Chỉ hiển thị khi chiến dịch được bật,
+      // có thời gian hợp lệ và đang trong thời gian diễn ra.
+      const hasValidDates =
+        Number.isFinite(startAt) &&
+        Number.isFinite(endAt) &&
+        startAt <= endAt;
+
+      const isVisible =
+        config.enabled === true &&
+        hasValidDates &&
+        now >= startAt &&
+        now <= endAt;
+
       const heroEl = document.getElementById('hero-section');
       const bannerEl = document.getElementById('black-friday-banner');
       const offerSectionEl = document.getElementById('black-friday-offer');
 
-      if (heroEl) heroEl.classList.toggle('has-seasonal-banner', isEnabled);
-      if (bannerEl) bannerEl.classList.toggle('hidden', !isEnabled);
-      if (offerSectionEl) offerSectionEl.classList.toggle('hidden', !isEnabled);
-      return isEnabled;
+      if (heroEl) {
+        heroEl.classList.toggle('has-seasonal-banner', isVisible);
+      }
+
+      if (bannerEl) {
+        bannerEl.classList.toggle('hidden', !isVisible);
+      }
+
+      if (offerSectionEl) {
+        offerSectionEl.classList.toggle('hidden', !isVisible);
+      }
+
+      return isVisible;
     }
 
     function renderBlackFridayOffer() {
