@@ -3931,6 +3931,7 @@
         const data = await res.json();
         if (!data || data.ok !== true || !Array.isArray(data.catalog) || data.catalog.length === 0) return;
 
+        const existingById = new Map(SHOP_CONFIG.products.map(p => [String(p.id || '').trim(), p]));
         const existingBySku = new Map(SHOP_CONFIG.products.map(p => [String(p.sku || '').toUpperCase(), p]));
         const merged = [];
 
@@ -3940,13 +3941,18 @@
           const isActive = row.active !== false && String(row.active || '').toLowerCase() !== 'false' && String(row.active || '').toLowerCase() !== 'ẩn';
           if (!isActive) return;
 
-          const base = existingBySku.get(sku.toUpperCase()) || {};
-          const retailNum = Math.max(0, Number(row.retail || base.priceNumber || 0));
-          const wholesaleNum = Math.max(0, Number(row.wholesale || base.wholesalePriceNumber || retailNum));
+          const rawId = String(row.id || '').trim();
+          const base = (rawId && existingById.get(rawId)) || existingBySku.get(sku.toUpperCase()) || {};
+          const rawRetail = Number(row.retail);
+          const retailNum = Number.isFinite(rawRetail) ? Math.max(0, rawRetail) : Math.max(0, Number(base.priceNumber || 0));
+          const rawWholesale = Number(row.wholesale);
+          const wholesaleNum = Number.isFinite(rawWholesale) ? Math.max(0, rawWholesale) : Math.max(0, Number(base.wholesalePriceNumber || retailNum));
 
           merged.push({
-            id: base.id || `p_sheet_${idx + 1}`,
-            occasions: Array.isArray(base.occasions) ? base.occasions : ['phong-khach'],
+            id: rawId || base.id || `p_sheet_${idx + 1}`,
+            occasions: (Array.isArray(row.occasions) && row.occasions.length > 0)
+              ? row.occasions
+              : (Array.isArray(base.occasions) ? base.occasions : ['phong-khach']),
             sku,
             category: (() => {
               const rawCategory = String(row.category || base.category || 'vase').trim();
@@ -3973,6 +3979,9 @@
             shippingTier: String(row.shippingTier || base.shippingTier || 'M').trim(),
             badge: String(row.badge !== undefined ? row.badge : (base.badge || '')).trim(),
             image: String(row.image || base.image || '').trim(),
+            extraImages: Array.isArray(row.extraImages)
+              ? row.extraImages
+              : (Array.isArray(base.extraImages) ? base.extraImages : []),
             name: String(row.name || base.name || sku).trim(),
             desc: String(row.desc || base.desc || '').trim(),
             dimensions: String(row.dimensions || base.dimensions || '').trim(),
@@ -8182,7 +8191,7 @@
           <div class="space-y-3 text-xs text-slate-700">
             <p class="font-bold text-navy-dark">1. Quy định về giá bán lẻ và giá sỉ đại lý:</p>
             <ul class="list-disc pl-5 space-y-1">
-              <li><strong>Giá khách lẻ:</strong> Áp dụng cho mọi đơn hàng từ 01 sản phẩm, tự động giảm thêm <strong>5%</strong> khi tổng tiền hàng từ 3.000.000đ và <strong>10%</strong> khi từ 5.000.000đ trở lên.</li>
+              <li><strong>Giá khách lẻ:</strong> Áp dụng cho mọi đơn hàng từ 01 sản phẩm, tự động giảm thêm <strong>5%</strong> khi tổng tiền hàng từ 3.000.000đ trở lên.</li>
               <li><strong>Giá sỉ đại lý / cộng tác viên:</strong> Áp dụng cho đơn hàng có tổng tiền sản phẩm từ <strong>2.000.000đ</strong> trở lên (cho phép lấy trộn nhiều mẫu khác nhau).</li>
             </ul>
             <p class="font-bold text-navy-dark">2. Xác nhận đơn hàng &amp; Thanh toán thủ công:</p>
@@ -8384,7 +8393,7 @@
         const isPaid = data.paid === true || data.status === 'deposit_paid' || data.status === 'paid' || data.paymentStatus === 'PAID';
 
         if (isPaid) {
-          handleAutoPaymentSuccess(cleanMemo, box);
+          handleAutoPaymentSuccess(cleanMemo, box, data);
         } else {
           showToast('Chưa ghi nhận biến động số dư khớp mã đơn. Vui lòng đợi 15–30 giây rồi bấm kiểm tra lại!', 'warning');
         }
@@ -8394,7 +8403,7 @@
       }
     }
 
-    function handleAutoPaymentSuccess(cleanMemo, boxElement) {
+    function handleAutoPaymentSuccess(cleanMemo, boxElement, paymentData = null) {
       playClientTingTing();
       showToast('🎉 TING TING! Đã đối soát nhận tiền thành công!', 'success');
 
@@ -8416,7 +8425,12 @@
           let changed = false;
           list.forEach(o => {
             if (String(o.orderCode || '').includes(cleanMemo) || cleanMemo.includes(String(o.orderCode || '').replace(/\D/g, ''))) {
-              o.status = 'deposit_paid';
+              o.paymentStatus = 'paid';
+              if (paymentData && paymentData.orderStatus) {
+                o.status = paymentData.orderStatus;
+              } else if (!o.status) {
+                o.status = 'Mới đặt - Chờ xác nhận';
+              }
               o.adminNotes = (o.adminNotes ? o.adminNotes + ' | ' : '') + '[ĐỐI SOÁT TỰ ĐỘNG] Nhận tiền thành công lúc ' + new Date().toLocaleTimeString('vi-VN');
               changed = true;
             }
