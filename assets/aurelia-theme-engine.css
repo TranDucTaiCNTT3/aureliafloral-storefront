@@ -26,8 +26,8 @@ html[data-theme="tet"] .text-slate-900 { color: var(--af-theme-text) !important;
 html[data-theme="tet"] .bg-white { background-color: var(--af-theme-surface) !important; }
 html[data-theme="tet"] .border-slate-200,
 html[data-theme="tet"] .border-gray-200 { border-color: var(--af-theme-border) !important; }
-html[data-theme="tet"] .text-\[\#0B192C\],
-html[data-theme="tet"] .bg-\[\#0B192C\] { color: var(--af-theme-primary) !important; }
+html[data-theme="tet"] .text-\\[\\#0B192C\\] { color: var(--af-theme-primary) !important; }
+html[data-theme="tet"] .bg-\\[\\#0B192C\\] { background-color: var(--af-theme-primary) !important; }
 html[data-theme="tet"] a:focus-visible,
 html[data-theme="tet"] button:focus-visible {
   outline-color: var(--af-theme-accentStrong);
