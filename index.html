@@ -97,6 +97,10 @@
       text-wrap: pretty;
     }
 
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto !important; }
+    }
+
     .skip-link {
       position: absolute;
       left: 1rem;
@@ -1449,9 +1453,9 @@
       </nav>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <!-- Hotline hiển thị từ màn hình lg (1024px) trở lên, không bị ẩn ở 1280px-1535px -->
+        <!-- Hotline ưu tiên không gian nav/CTA ở xl; hiển thị lại từ 2xl trở lên -->
         <div
-          class="hidden lg:flex flex-col text-right text-[11px] leading-tight mr-0.5 whitespace-nowrap shrink-0">
+          class="hidden 2xl:flex flex-col text-right text-[11px] leading-tight mr-0.5 whitespace-nowrap shrink-0">
           <a id="header-order-phone" href="tel:0842722928" class="font-bold text-champagne-600 hover:underline block">
             <i class="fa-solid fa-phone text-[10px]"></i> <span>0842.722.928</span>
           </a>
@@ -1499,7 +1503,7 @@
         </button>
 
         <button type="button" id="mobile-menu-btn" class="xl:hidden text-2xl text-white focus:outline-none ml-0.5 p-1"
-          aria-label="Mở menu">
+          aria-label="Mở menu" aria-controls="mobile-drawer" aria-expanded="false">
           <i class="fa-solid fa-bars"></i>
         </button>
       </div>
@@ -5070,20 +5074,21 @@
                    loading="lazy"
                    decoding="async"
                    alt="${escapeHtml(p.name)}"
-                   onclick="openProductLightbox('${p.id}', 0)"
-                   onerror="handleImageFallback(this, '[${escapeHtml(p.sku)}] ${escapeHtml(p.name)}', '${escapeHtml(p.dimensions)}')"
-                   class="w-full h-full object-cover cursor-zoom-in img-zoom-hover">
+                   data-product-action="lightbox" data-product-id="${escapeHtml(p.id)}" data-image-index="0" role="button" tabindex="0" aria-label="Mở ảnh chi tiết ${escapeHtml(p.name)}"
+                   data-fallback-title="${escapeHtml(`[${p.sku || ''}] ${p.name || ''}`)}"
+                   data-fallback-subtitle="${escapeHtml(p.dimensions || '')}"
+                   class="w-full h-full object-cover img-zoom-hover cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-600">
 
               <div class="absolute top-3 left-3 max-w-[calc(100%-3.25rem)] flex flex-wrap items-center gap-1.5">
                 <span class="bg-champagne-600 text-navy-dark text-xs font-sans tracking-wider font-bold px-2.5 py-1 rounded-md shadow-sm">${escapeHtml(p.sku)}</span>
                 ${badgeHtml}
               </div>
 
-              <button onclick="toggleWishlist('${p.id}')" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-sm flex items-center justify-center transition-transform hover:scale-110 ${isSaved ? 'text-rose-600' : 'text-slate-500'}" title="${isSaved ? 'Bỏ lưu mẫu' : 'Lưu mẫu để so sánh'}">
+              <button type="button" data-product-action="wishlist" data-product-id="${escapeHtml(p.id)}" aria-label="${isSaved ? `Bỏ lưu ${escapeHtml(p.name)}` : `Lưu ${escapeHtml(p.name)} để so sánh`}" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-sm flex items-center justify-center transition-transform hover:scale-110 ${isSaved ? 'text-rose-600' : 'text-slate-500'}" title="${isSaved ? 'Bỏ lưu mẫu' : 'Lưu mẫu để so sánh'}">
                 <i class="${isSaved ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
               </button>
 
-              <button onclick="openProductLightbox('${p.id}', 0)" class="absolute bottom-2.5 right-2.5 bg-navy-dark/80 hover:bg-champagne-600 hover:text-navy-dark text-white text-[11px] font-bold px-2.5 py-1 rounded-md backdrop-blur-sm transition-colors flex items-center gap-1">
+              <button type="button" data-product-action="lightbox" data-product-id="${escapeHtml(p.id)}" aria-label="Xem ảnh chi tiết ${escapeHtml(p.name)}" class="absolute bottom-2.5 right-2.5 bg-navy-dark/80 hover:bg-champagne-600 hover:text-navy-dark text-white text-[11px] font-bold px-2.5 py-1 rounded-md backdrop-blur-sm transition-colors flex items-center gap-1">
                 <i class="fa-solid fa-magnifying-glass-plus"></i> Soi chi tiết
               </button>
             </div>
@@ -5091,7 +5096,7 @@
             <div class="product-card-content p-5 space-y-3">
               <div>
                 <span class="text-[11px] text-champagne-700 font-bold uppercase tracking-wider">${escapeHtml(p.categoryLabel)}</span>
-                <h3 class="font-serif text-lg font-bold text-navy-dark mt-0.5 cursor-pointer hover:text-champagne-700 transition-colors" onclick="openProductDetail('${p.id}')">${escapeHtml(p.name)}</h3>
+                <h3 class="font-serif text-lg font-bold text-navy-dark mt-0.5"><button type="button" data-product-action="detail" data-product-id="${escapeHtml(p.id)}" class="text-left hover:text-champagne-700 transition-colors">${escapeHtml(p.name)}</button></h3>
                 <p class="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2 mt-1">${escapeHtml(p.desc)}</p>
               </div>
 
@@ -5114,13 +5119,13 @@
               ${subPriceText}
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="openShareProductModal('${p.id}')" class="px-2.5 py-2.5 rounded-lg border border-slate-300 text-slate-600 hover:border-sky-500 hover:text-sky-600 text-xs font-bold transition-colors" title="Chia sẻ mẫu qua Zalo / Facebook">
+              <button type="button" data-product-action="share" data-product-id="${escapeHtml(p.id)}" aria-label="Chia sẻ mẫu hoa ${escapeHtml(p.name)}" class="px-2.5 py-2.5 rounded-lg border border-slate-300 text-slate-600 hover:border-sky-500 hover:text-sky-600 text-xs font-bold transition-colors" title="Chia sẻ mẫu qua Zalo / Facebook">
                 <i class="fa-solid fa-share-nodes"></i>
               </button>
-              <button onclick="openProductDetail('${p.id}')" class="px-3 py-2.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold transition-colors">
+              <button type="button" data-product-action="detail" data-product-id="${escapeHtml(p.id)}" class="px-3 py-2.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold transition-colors">
                 Chi tiết
               </button>
-              <button onclick="addToCart('${p.id}')" class="bg-navy-dark hover:bg-champagne-600 hover:text-navy-dark text-white text-xs font-bold px-3.5 py-2.5 rounded-lg transition-colors flex items-center gap-1.5">
+              <button type="button" data-product-action="add" data-product-id="${escapeHtml(p.id)}" class="bg-navy-dark hover:bg-champagne-600 hover:text-navy-dark text-white text-xs font-bold px-3.5 py-2.5 rounded-lg transition-colors flex items-center gap-1.5">
                 <i class="fa-solid fa-cart-plus"></i> Thêm
               </button>
             </div>
@@ -5253,10 +5258,10 @@
       }
       grid.innerHTML = listToRender.map((p) => `
         <article class="bf-product-card">
-          <a href="#san-pham" onclick="event.preventDefault(); openProductDetail('${escapeHtml(p.id)}')" aria-label="Xem chi tiết ${escapeHtml(p.name)}">
+          <a href="#san-pham" data-campaign-product-id="${escapeHtml(p.id)}" aria-label="Xem chi tiết ${escapeHtml(p.name)}">
             <div class="bf-product-media">
               <img src="${escapeHtml(p.image)}" loading="lazy" decoding="async" alt="${escapeHtml(p.name)}"
-                onerror="handleImageFallback(this, '[${escapeHtml(p.sku)}] ${escapeHtml(p.name)}', '${escapeHtml(p.dimensions)}')">
+                data-fallback-title="${escapeHtml(`[${p.sku || ''}] ${p.name || ''}`)}" data-fallback-subtitle="${escapeHtml(p.dimensions || '')}">
             </div>
             <div class="bf-product-content">
               <span class="bf-product-sku">${escapeHtml(p.sku)} · ${escapeHtml(p.categoryLabel)}</span>
@@ -5481,8 +5486,8 @@
           <div class="bg-slate-50 rounded-xl border border-slate-200 overflow-hidden flex flex-col justify-between">
             <div>
               <div class="relative h-44 bg-slate-200">
-                <img src="${escapeHtml(p.image)}" loading="lazy" decoding="async" alt="${escapeHtml(p.name)}" onerror="handleImageFallback(this, '[${escapeHtml(p.sku)}] ${escapeHtml(p.name)}', '${escapeHtml(p.dimensions)}')" class="w-full h-full object-cover">
-                <button onclick="toggleWishlist('${p.id}'); openCompareModal();" class="absolute top-2 right-2 bg-white/90 text-rose-600 w-7 h-7 rounded-full text-xs flex items-center justify-center shadow-sm" title="Xóa khỏi so sánh">
+                <img src="${escapeHtml(p.image)}" loading="lazy" decoding="async" alt="${escapeHtml(p.name)}" data-fallback-title="${escapeHtml(`[${p.sku || ''}] ${p.name || ''}`)}" data-fallback-subtitle="${escapeHtml(p.dimensions || '')}" class="w-full h-full object-cover">
+                <button type="button" data-product-action="remove-compare" data-product-id="${escapeHtml(p.id)}" aria-label="Xóa ${escapeHtml(p.name)} khỏi danh sách so sánh" class="absolute top-2 right-2 bg-white/90 text-rose-600 w-7 h-7 rounded-full text-xs flex items-center justify-center shadow-sm" title="Xóa khỏi so sánh">
                   <i class="fa-solid fa-xmark"></i>
                 </button>
               </div>
@@ -5496,7 +5501,7 @@
               </div>
             </div>
             <div class="p-4 pt-0">
-              <button onclick="addToCart('${p.id}'); closeCompareModal();" class="w-full bg-navy-dark hover:bg-champagne-600 hover:text-navy-dark text-white font-bold py-2.5 rounded-lg text-xs transition-colors">
+              <button type="button" data-product-action="add-close-compare" data-product-id="${escapeHtml(p.id)}" class="w-full bg-navy-dark hover:bg-champagne-600 hover:text-navy-dark text-white font-bold py-2.5 rounded-lg text-xs transition-colors">
                 + Thêm Vào Giỏ Hàng
               </button>
             </div>
@@ -6009,7 +6014,7 @@
         const row = document.createElement('div');
         row.className = 'flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200';
         row.innerHTML = `
-          <img src="${escapeHtml(item.image)}" loading="lazy" decoding="async" alt="${escapeHtml(item.name)}" onerror="handleImageFallback(this, '${escapeHtml(item.sku)}', '', true)" class="w-16 h-16 rounded-lg object-cover border border-slate-200 flex-shrink-0 bg-slate-200">
+          <img src="${escapeHtml(item.image)}" loading="lazy" decoding="async" alt="${escapeHtml(item.name)}" data-fallback-title="${escapeHtml(item.sku || item.name || '')}" data-fallback-compact="true" class="w-16 h-16 rounded-lg object-cover border border-slate-200 flex-shrink-0 bg-slate-200">
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-1.5">
               <span class="text-[10px] font-sans tracking-wider font-bold bg-navy-dark text-champagne-600 px-1.5 py-0.5 rounded">${escapeHtml(item.sku)}</span>
@@ -6021,12 +6026,12 @@
               ${item.isBfDiscount ? `<span class="text-[10px] text-slate-400 line-through">${formatVnd(item.originalPrice)}</span><span class="text-[9px] bg-red-100 text-red-700 font-bold px-1 rounded">-30% BF</span>` : ''}
             </div>
             <div class="flex items-center gap-2 mt-1.5">
-              <button onclick="changeCartQty('${item.id}', -1)" class="w-6 h-6 rounded bg-white border border-slate-300 text-xs font-bold hover:bg-slate-200">-</button>
+              <button type="button" data-cart-action="decrease" data-cart-item-id="${escapeHtml(item.id)}" aria-label="Giảm số lượng ${escapeHtml(item.name)}" class="w-6 h-6 rounded bg-white border border-slate-300 text-xs font-bold hover:bg-slate-200">-</button>
               <span class="text-xs font-bold w-5 text-center">${item.qty}</span>
-              <button onclick="changeCartQty('${item.id}', 1)" class="w-6 h-6 rounded bg-white border border-slate-300 text-xs font-bold hover:bg-slate-200">+</button>
+              <button type="button" data-cart-action="increase" data-cart-item-id="${escapeHtml(item.id)}" aria-label="Tăng số lượng ${escapeHtml(item.name)}" class="w-6 h-6 rounded bg-white border border-slate-300 text-xs font-bold hover:bg-slate-200">+</button>
             </div>
           </div>
-          <button onclick="removeCartItem('${item.id}')" class="text-slate-400 hover:text-red-600 p-1.5 text-sm" title="Xóa mẫu này">
+          <button type="button" data-cart-action="remove" data-cart-item-id="${escapeHtml(item.id)}" aria-label="Xóa ${escapeHtml(item.name)} khỏi giỏ hàng" class="text-slate-400 hover:text-red-600 p-1.5 text-sm" title="Xóa mẫu này">
             <i class="fa-solid fa-trash-can"></i>
           </button>
         `;
@@ -8017,8 +8022,63 @@
     const mobileDrawer = document.getElementById('mobile-drawer');
     function syncMobileMenuFloralState() {
       if (!mobileDrawer) return;
-      document.body.classList.toggle('mobile-menu-open', !mobileDrawer.classList.contains('hidden'));
+      const isOpen = !mobileDrawer.classList.contains('hidden');
+      document.body.classList.toggle('mobile-menu-open', isOpen);
+      if (mobileMenuBtn) {
+        mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+        mobileMenuBtn.setAttribute('aria-label', isOpen ? 'Đóng menu' : 'Mở menu');
+      }
     }
+
+    document.addEventListener('click', (event) => {
+      const cartActionEl = event.target instanceof Element
+        ? event.target.closest('[data-cart-action][data-cart-item-id]')
+        : null;
+      if (cartActionEl) {
+        const itemId = cartActionEl.dataset.cartItemId;
+        if (cartActionEl.dataset.cartAction === 'decrease') changeCartQty(itemId, -1);
+        else if (cartActionEl.dataset.cartAction === 'increase') changeCartQty(itemId, 1);
+        else if (cartActionEl.dataset.cartAction === 'remove') removeCartItem(itemId);
+        return;
+      }
+
+      const actionEl = event.target instanceof Element
+        ? event.target.closest('[data-product-action][data-product-id]')
+        : null;
+      if (!actionEl) return;
+
+      const productId = actionEl.dataset.productId;
+      switch (actionEl.dataset.productAction) {
+        case 'wishlist': toggleWishlist(productId); break;
+        case 'lightbox': openProductLightbox(productId, Number(actionEl.dataset.imageIndex) || 0); break;
+        case 'detail': openProductDetail(productId); break;
+        case 'share': openShareProductModal(productId); break;
+        case 'add': addToCart(productId); break;
+        case 'assistant-add': assistantAddProductToCart(productId); break;
+        case 'remove-compare': toggleWishlist(productId); openCompareModal(); break;
+        case 'add-close-compare': addToCart(productId); closeCompareModal(); break;
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if ((event.key !== 'Enter' && event.key !== ' ') || !(event.target instanceof Element)) return;
+      const imageActionEl = event.target.closest('img[data-product-action="lightbox"][data-product-id]');
+      if (!imageActionEl) return;
+      event.preventDefault();
+      openProductLightbox(imageActionEl.dataset.productId, Number(imageActionEl.dataset.imageIndex) || 0);
+    });
+
+    document.addEventListener('error', (event) => {
+      const img = event.target;
+      if (!(img instanceof HTMLImageElement) || !img.hasAttribute('data-fallback-title')) return;
+      handleImageFallback(
+        img,
+        img.dataset.fallbackTitle || 'Aurelia Floral',
+        img.dataset.fallbackSubtitle || '',
+        img.dataset.fallbackCompact === 'true'
+      );
+    }, true);
+
     mobileMenuBtn.addEventListener('click', () => {
       mobileDrawer.classList.toggle('hidden');
       syncMobileMenuFloralState();
@@ -9019,18 +9079,18 @@
         const reason = typeof reasonBuilder === 'function' ? reasonBuilder(p) : `${p.dimensions} • ${p.style}`;
         return `
           <div class="bg-slate-50 border border-slate-200 hover:border-champagne-600/80 rounded-xl p-2.5 flex gap-2.5 items-center transition-colors">
-            <img src="${escapeHtml(p.image)}" loading="lazy" decoding="async" alt="${escapeHtml(p.name)}" onclick="openProductLightbox('${p.id}', 0)" onerror="handleImageFallback(this, '${escapeHtml(p.sku)}', '', true)" class="w-16 h-16 rounded-lg object-cover border border-slate-200 shrink-0 cursor-zoom-in bg-slate-200">
+          <img src="${escapeHtml(p.image)}" loading="lazy" decoding="async" alt="${escapeHtml(p.name)}" data-product-action="lightbox" data-product-id="${escapeHtml(p.id)}" data-image-index="0" role="button" tabindex="0" aria-label="Mở ảnh chi tiết ${escapeHtml(p.name)}" data-fallback-title="${escapeHtml(p.sku || p.name || '')}" data-fallback-compact="true" class="w-16 h-16 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-200 cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-600">
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="text-[10px] font-sans tracking-wider font-bold bg-navy-dark text-champagne-600 px-1.5 py-0.5 rounded">${escapeHtml(p.sku)}</span>
                 <span class="text-[10px] text-emerald-700 font-semibold truncate">${escapeHtml(reason)}</span>
               </div>
-              <h4 class="font-bold text-navy-dark text-xs truncate mt-0.5 cursor-pointer hover:text-champagne-700" onclick="openProductDetail('${p.id}')">${escapeHtml(p.name)}</h4>
+              <h4 class="font-bold text-navy-dark text-xs truncate mt-0.5"><button type="button" data-product-action="detail" data-product-id="${escapeHtml(p.id)}" class="text-left hover:text-champagne-700">${escapeHtml(p.name)}</button></h4>
               <div class="flex items-center justify-between gap-1.5 mt-1.5">
                 <span class="font-bold text-red-600 text-xs">${priceStr} <span class="text-[10px] font-normal text-slate-500">(${modeLabel})</span></span>
                 <div class="flex items-center gap-1">
-                  <button type="button" onclick="openProductDetail('${p.id}')" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 text-navy-dark text-[10.5px] font-bold">Chi tiết</button>
-                  <button type="button" onclick="assistantAddProductToCart('${p.id}')" class="px-2.5 py-1 rounded bg-navy-dark hover:bg-champagne-600 hover:text-navy-dark text-white text-[10.5px] font-bold transition-colors flex items-center gap-1">
+                  <button type="button" data-product-action="detail" data-product-id="${escapeHtml(p.id)}" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 text-navy-dark text-[10.5px] font-bold">Chi tiết</button>
+                  <button type="button" data-product-action="assistant-add" data-product-id="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded bg-navy-dark hover:bg-champagne-600 hover:text-navy-dark text-white text-[10.5px] font-bold transition-colors flex items-center gap-1">
                     <i class="fa-solid fa-cart-plus"></i> Giỏ
                   </button>
                 </div>
