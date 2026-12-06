@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 
 <head>
@@ -911,39 +911,39 @@ body {
 
   html,
   body {
-    width: 105mm;
-    height: 148mm;
+    width: 148mm;
+    height: 210mm;
     margin: 0 !important;
     padding: 0 !important;
     background: #fff !important;
   }
 
   body > *:not(#print-area) {
-  display: none !important;
-}
+    display: none !important;
+  }
 
-#print-area,
-#print-area * {
-  visibility: visible !important;
-}
+  #print-area,
+  #print-area * {
+    visibility: visible !important;
+  }
 
   #print-area {
-  display: block !important;
-  position: fixed !important;
-  inset: 0 !important;
-  width: 105mm !important;
-  height: 148mm !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  background: #fff !important;
-  color: #0b192c !important;
-}
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 148mm !important;
+    height: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #fff !important;
+    color: #0b192c !important;
+  }
 
   .shipping-label-a6 {
     box-sizing: border-box;
-    width: 105mm;
-    height: 148mm;
+    width: 148mm;
+    height: 210mm;
     padding: 6mm;
     overflow: hidden;
     display: flex;
@@ -2663,6 +2663,24 @@ body {
       err.classList.remove('hidden');
     }
 
+    const ADMIN_DEVICE_FP_KEY = 'aurelia_admin_device_fp_v1';
+
+    function getAdminDeviceFingerprint() {
+      try {
+        let fp = localStorage.getItem(ADMIN_DEVICE_FP_KEY);
+        if (!fp || fp.length < 16) {
+          const rand = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID().replace(/-/g, '')
+            : (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+          fp = 'admin_' + rand;
+          localStorage.setItem(ADMIN_DEVICE_FP_KEY, fp);
+        }
+        return fp;
+      } catch (e) {
+        return 'admin_session_fallback_' + Date.now();
+      }
+    }
+
     async function handleAdminLogin(event) {
       if (event) event.preventDefault();
       const input = document.getElementById('admin-password-input');
@@ -2684,7 +2702,7 @@ body {
       if (errBox) errBox.classList.add('hidden');
 
       try {
-        const loginRes = await postAdminScript({ action: 'adminLogin', pin: rawPassword }, 22000);
+        const loginRes = await postAdminScript({ action: 'adminLogin', pin: rawPassword, adminLabel: 'Admin', clientFingerprint: getAdminDeviceFingerprint() }, 22000);
         if (loginRes && loginRes.status === 'success' && loginRes.ok === true && loginRes.sessionToken) {
           saveAdminSession(loginRes.sessionToken, loginRes.expiresAt);
           if (errBox) errBox.classList.add('hidden');
@@ -4441,7 +4459,28 @@ body {
             <span class="text-xs font-bold uppercase tracking-wider theme-text-muted block">Lịch Giao Dự Kiến &amp; Thanh Toán</span>
             <p class="text-xs theme-text-secondary">Đặt lúc: <strong class="theme-text tabular-nums">${escapeHtml(order.orderTime || '')}</strong></p>
             <p class="text-xs theme-text-secondary">PTTT: <strong class="theme-text">${escapeHtml(order.paymentMethod || 'COD')}</strong></p>
-            <p class="text-xs theme-text-secondary">Đã thanh toán: <strong class="text-emerald-600 dark:text-emerald-400 tabular-nums">${formatVnd(order.paidAmount || 0)}</strong> (${escapeHtml(order.paymentStatus || 'unpaid')})</p>
+            <p class="text-xs theme-text-secondary">Đã thanh toán: <strong class="text-emerald-600 dark:text-emerald-400 tabular-nums">${formatVnd(order.paidAmount || 0)}</strong> (${escapeHtml(order.paymentStatus || 'unpaid')})${order.reconciledInfo ? ` • <span class="text-emerald-600 font-semibold">${escapeHtml(order.reconciledInfo)}</span>` : ''}</p>
+            <div class="theme-surface-subtle p-2.5 rounded-xl border theme-border space-y-2 mt-1">
+              <span class="block text-[11px] font-bold uppercase tracking-wider theme-heading">Cập nhật thanh toán &amp; Đối chiếu sao kê</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <select id="detail-payment-status-select" class="theme-input px-2.5 py-1.5 rounded-lg text-xs font-semibold">
+                  <option value="unpaid" ${order.paymentStatus === 'unpaid' ? 'selected' : ''}>Chưa thanh toán (unpaid)</option>
+                  <option value="deposit_paid" ${order.paymentStatus === 'deposit_paid' ? 'selected' : ''}>Đã nhận cọc 30% (deposit_paid)</option>
+                  <option value="paid" ${order.paymentStatus === 'paid' ? 'selected' : ''}>Đã thanh toán đủ (paid)</option>
+                  <option value="reconciled" ${order.paymentStatus === 'reconciled' ? 'selected' : ''}>Đã đối chiếu sao kê (reconciled)</option>
+                </select>
+                <input type="number" id="detail-paid-amount-input" min="0" step="1000"
+                  value="${Number(order.paidAmount || 0)}"
+                  placeholder="Số tiền đã thu (đ)"
+                  class="theme-input px-2.5 py-1.5 rounded-lg text-xs font-bold tabular-nums">
+              </div>
+              <div class="flex justify-end">
+                <button type="button" id="detail-save-payment-btn"
+                  class="theme-btn-primary px-3 py-1.5 rounded-lg text-xs font-bold">
+                  Lưu thanh toán
+                </button>
+              </div>
+            </div>
             <div class="space-y-1.5 pt-1">
               <div class="flex items-center gap-1.5">
                 <input type="text" id="detail-delivery-date-input" value="${escapeHtml(rawDateOnly)}"
@@ -4530,6 +4569,7 @@ body {
 
       const targetOrderCode = order.orderCode;
       document.getElementById('detail-save-note-btn')?.addEventListener('click', () => saveAdminNoteFromDetail(targetOrderCode));
+      document.getElementById('detail-save-payment-btn')?.addEventListener('click', () => saveOrderPaymentFromDetail(targetOrderCode));
       document.getElementById('detail-save-delivery-btn')?.addEventListener('click', () => saveDeliveryScheduleFromDetail(targetOrderCode));
     }
 
@@ -4584,6 +4624,74 @@ body {
     }
 
     // PHASE 5: Nút lưu ghi chú có khóa chống bấm liên tục, loading, khôi phục khi lỗi & không mất nội dung đang nhập
+    async function saveOrderPaymentFromDetail(orderCode) {
+      const opKey = `payment:${orderCode}`;
+      if (inFlightOrderOps.has(opKey)) return;
+
+      const session = getAdminSession();
+      if (!session || !session.sessionToken) {
+        handleExpiredOrInvalidSession('Phiên đăng nhập đã hết hạn.');
+        return;
+      }
+
+      const idx = currentOrders.findIndex(o => o.orderCode === orderCode);
+      if (idx === -1) return;
+
+      const payStatus = document.getElementById('detail-payment-status-select')?.value || 'unpaid';
+      const paidAmountVal = Math.max(0, parseVndNumber(document.getElementById('detail-paid-amount-input')?.value || 0));
+      const btn = document.getElementById('detail-save-payment-btn');
+      const origHtml = btn ? btn.innerHTML : 'Lưu thanh toán';
+
+      inFlightOrderOps.add(opKey);
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+      }
+
+      try {
+        const res = await postAdminScript({
+          action: 'updateOrderPayment',
+          sessionToken: session.sessionToken,
+          orderCode,
+          paymentStatus: payStatus,
+          paidAmount: paidAmountVal,
+          expectedVersion: Number(currentOrders[idx].orderVersion || 1)
+        }, 20000);
+
+        if (!res || res.status !== 'success' || !res.ok) {
+          if (isSessionInvalidResponse(res)) {
+            handleExpiredOrInvalidSession((res && res.message) || 'Phiên đăng nhập đã hết hạn.');
+            return;
+          }
+          if (res && res.code === 'VERSION_CONFLICT') {
+            alert(res.message || 'Đơn hàng vừa thay đổi ở nơi khác. Hệ thống sẽ tải lại dữ liệu mới nhất.');
+            await syncOrdersFromGoogleSheets();
+            applyAdminFilters();
+            openOrderDetailModal(orderCode);
+            return;
+          }
+          throw createApiError((res && res.message) || 'Không thể cập nhật thanh toán.');
+        }
+
+        currentOrders[idx].paymentStatus = res.paymentStatus || payStatus;
+        currentOrders[idx].paidAmount = Number(res.paidAmount !== undefined ? res.paidAmount : paidAmountVal);
+        if (res.reconciledInfo !== undefined) currentOrders[idx].reconciledInfo = res.reconciledInfo;
+        if (res.orderVersion) currentOrders[idx].orderVersion = Number(res.orderVersion);
+
+        updateSingleOrderRowInDom(orderCode);
+        openOrderDetailModal(orderCode);
+        showAdminToast(`Đã cập nhật thanh toán đơn ${orderCode} (${currentOrders[idx].paymentStatus}).`);
+      } catch (err) {
+        alert(`Lỗi cập nhật thanh toán: ${err && err.message ? err.message : 'Lỗi kết nối'}`);
+      } finally {
+        inFlightOrderOps.delete(opKey);
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      }
+    }
+
     async function saveAdminNoteFromDetail(orderCode) {
       const opKey = `note:${orderCode}`;
       if (inFlightOrderOps.has(opKey)) return;
