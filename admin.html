@@ -1490,7 +1490,7 @@ body {
       <!-- Top Header Bar -->
       <header class="theme-header sticky top-0 z-20 backdrop-blur border-b px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <button type="button" onclick="toggleMobileSidebar(true)"
+          <button type="button" onclick="toggleMobileSidebar(true)" aria-controls="admin-sidebar" aria-expanded="false" aria-label="Mở menu quản trị"
             class="lg:hidden p-2.5 rounded-xl theme-btn-secondary">
             <i class="fa-solid fa-bars"></i>
           </button>
@@ -1690,7 +1690,7 @@ body {
             <div class="p-4 theme-surface-subtle border-b theme-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div class="relative flex-1 max-w-md">
                 <i class="fa-solid fa-magnifying-glass theme-text-muted text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input type="text" id="admin-search-input" oninput="applyAdminFilters()"
+                <input type="text" id="admin-search-input" oninput="scheduleAdminSearchFilter()" aria-label="Tìm kiếm đơn hàng"
                   placeholder="Tìm mã đơn, tên khách, SĐT, địa chỉ, lời chúc..."
                   class="theme-input w-full pl-10 pr-9 py-2.5 rounded-xl text-sm">
                 <button type="button" id="admin-clear-search-btn" onclick="clearAdminSearch()"
@@ -2582,6 +2582,7 @@ body {
     function toggleMobileSidebar(open) {
       const sidebar = document.getElementById('admin-sidebar');
       const backdrop = document.getElementById('mobile-sidebar-backdrop');
+      const toggle = document.querySelector('[aria-controls="admin-sidebar"]');
       if (!sidebar || !backdrop) return;
       if (open) {
         sidebar.classList.remove('-translate-x-full');
@@ -2589,6 +2590,10 @@ body {
       } else {
         sidebar.classList.add('-translate-x-full');
         backdrop.classList.add('hidden');
+      }
+      if (toggle) {
+        toggle.setAttribute('aria-expanded', String(Boolean(open)));
+        toggle.setAttribute('aria-label', open ? 'Đóng menu quản trị' : 'Mở menu quản trị');
       }
     }
 
@@ -4426,6 +4431,15 @@ body {
       return true;
     }
 
+    let adminSearchFilterTimer = null;
+    function scheduleAdminSearchFilter() {
+      if (adminSearchFilterTimer) clearTimeout(adminSearchFilterTimer);
+      adminSearchFilterTimer = setTimeout(() => {
+        adminSearchFilterTimer = null;
+        applyAdminFilters();
+      }, 160);
+    }
+
     function applyAdminFilters() {
       const searchRaw = (document.getElementById('admin-search-input')?.value || '').trim().toLowerCase();
       const clearBtn = document.getElementById('admin-clear-search-btn');
@@ -4742,6 +4756,16 @@ body {
         const orderCode = selectEl.dataset.orderCode;
         if (orderCode) updateOrderStatusQuick(orderCode, selectEl.value, selectEl);
       });
+
+      const detailBody = document.getElementById('detail-modal-body');
+      if (detailBody) {
+        detailBody.addEventListener('change', (event) => {
+          const selectEl = event.target.closest('select[data-action="detail-status-select"][data-order-code]');
+          if (!selectEl) return;
+          const orderCode = selectEl.dataset.orderCode;
+          if (orderCode) updateOrderStatusQuick(orderCode, selectEl.value, selectEl);
+        });
+      }
     }
 
     async function updateOrderStatusQuick(orderCode, newStatus, selectEl = null) {
@@ -4940,7 +4964,7 @@ body {
         <div class="theme-surface-subtle p-4 rounded-2xl border theme-border space-y-2">
           <div class="flex items-center justify-between gap-3">
             <span class="font-bold theme-heading text-sm">Tiến độ xử lý đơn:</span>
-            <select id="detail-status-select" onchange="updateOrderStatusQuick('${escapeHtml(order.orderCode)}', this.value, this)"
+            <select id="detail-status-select" data-action="detail-status-select" data-order-code="${escapeHtml(order.orderCode)}" aria-label="Cập nhật trạng thái đơn ${escapeHtml(order.orderCode)}"
               class="theme-input px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold">
               <option value="new" ${order.status === 'new' ? 'selected' : ''}>Đơn mới (Chờ duyệt)</option>
               <option value="deposit_paid" ${order.status === 'deposit_paid' ? 'selected' : ''}>Đã nhận cọc 30%</option>
