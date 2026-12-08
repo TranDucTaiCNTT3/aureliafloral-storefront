@@ -4442,6 +4442,20 @@ body {
             <p class="text-xs theme-text-secondary">Đặt lúc: <strong class="theme-text tabular-nums">${escapeHtml(order.orderTime || '')}</strong></p>
             <p class="text-xs theme-text-secondary">PTTT: <strong class="theme-text">${escapeHtml(order.paymentMethod || 'COD')}</strong></p>
             <p class="text-xs theme-text-secondary">Đã thanh toán: <strong class="text-emerald-600 dark:text-emerald-400 tabular-nums">${formatVnd(order.paidAmount || 0)}</strong> (${escapeHtml(order.paymentStatus || 'unpaid')})</p>
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 pt-1">
+              <select id="detail-payment-status" class="theme-input min-w-0 px-2.5 py-2 rounded-lg text-xs font-semibold">
+                <option value="unpaid" ${(order.paymentStatus || 'unpaid') === 'unpaid' ? 'selected' : ''}>Chưa thanh toán</option>
+                <option value="deposit_paid" ${order.paymentStatus === 'deposit_paid' ? 'selected' : ''}>Đã nhận cọc</option>
+                <option value="paid" ${order.paymentStatus === 'paid' ? 'selected' : ''}>Đã thanh toán đủ</option>
+                <option value="reconciled" ${order.paymentStatus === 'reconciled' ? 'selected' : ''}>Đã đối chiếu sao kê</option>
+              </select>
+              <input type="number" id="detail-paid-amount" min="0" step="1000"
+                value="${Math.max(0, parseVndNumber(order.paidAmount || 0))}"
+                class="theme-input min-w-0 px-2.5 py-2 rounded-lg text-xs font-semibold tabular-nums"
+                aria-label="Số tiền đã thu" placeholder="Số tiền đã thu">
+              <button type="button" id="detail-save-payment-btn"
+                class="theme-btn-primary px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap">Lưu tiền</button>
+            </div>
             <div class="space-y-1.5 pt-1">
               <div class="flex items-center gap-1.5">
                 <input type="text" id="detail-delivery-date-input" value="${escapeHtml(rawDateOnly)}"
@@ -4531,6 +4545,7 @@ body {
       const targetOrderCode = order.orderCode;
       document.getElementById('detail-save-note-btn')?.addEventListener('click', () => saveAdminNoteFromDetail(targetOrderCode));
       document.getElementById('detail-save-delivery-btn')?.addEventListener('click', () => saveDeliveryScheduleFromDetail(targetOrderCode));
+      document.getElementById('detail-save-payment-btn')?.addEventListener('click', () => saveOrderPaymentFromDetail(targetOrderCode));
     }
 
     function closeOrderDetailModal() {
@@ -4614,6 +4629,106 @@ body {
         if (btn) {
           btn.disabled = false;
           btn.innerHTML = origHtml;
+        }
+      }
+    }
+
+    // Cập nhật thanh toán qua API riêng; không dùng updateOrderStatus để tránh ghi đè trạng thái làm hàng.
+    async function saveOrderPaymentFromDetail(orderCode) {
+      const opKey = `payment:${orderCode}`;
+      if (inFlightOrderOps.has(opKey)) return;
+
+      const idx = currentOrders.findIndex(o => o.orderCode === orderCode);
+      if (idx === -1) return;
+
+      const statusEl = document.getElementById('detail-payment-status');
+      const amountEl = document.getElementById('detail-paid-amount');
+      const btn = document.getElementById('detail-save-payment-btn');
+      const paymentStatus = String(statusEl?.value || '').trim().toLowerCase();
+      const paidAmount = Number(amountEl?.value);
+
+      if (!['unpaid', 'deposit_paid', 'paid', 'reconciled'].includes(paymentStatus)) {
+        alert('Trạng thái thanh toán không hợp lệ.');
+        return;
+      }
+      if (!Number.isFinite(paidAmount) || paidAmount < 0 || !Number.isInteger(paidAmount)) {
+        alert('Số tiền đã thu phải là số nguyên không âm.');
+        return;
+      }
+      const grandTotal = parseVndNumber(currentOrders[idx].grandTotal || currentOrders[idx].subtotal || 0);
+      if (paidAmount > grandTotal) {
+        alert('Số tiền đã thu không được vượt quá tổng thanh toán của đơn.');
+        return;
+      }
+      if (paymentStatus === 'unpaid' && paidAmount !== 0) {
+        alert('Đơn chưa thanh toán phải có số tiền đã thu bằng 0.');
+        return;
+      }
+      if (paymentStatus !== 'unpaid' && paidAmount <= 0) {
+        alert('Vui lòng nhập số tiền đã thu lớn hơn 0.');
+        return;
+      }
+      if (paymentStatus === 'paid' || paymentStatus === 'reconciled') {
+        if (paidAmount !== grandTotal) {
+          alert('Trạng thái thanh toán đủ/đã đối chiếu phải khớp tổng thanh toán của đơn.');
+          return;
+        }
+      }
+
+      const session = getAdminSession();
+      if (!session?.sessionToken) {
+        handleExpiredOrInvalidSession('Phiên đăng nhập đã hết hạn.');
+        return;
+      }
+
+      inFlightOrderOps.add(opKey);
+      const originalHtml = btn ? btn.innerHTML : 'Lưu tiền';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+      }
+
+      try {
+        const data = await postAdminScript({
+          action: 'updateOrderPayment',
+          sessionToken: session.sessionToken,
+          orderCode,
+          paymentStatus,
+          paidAmount,
+          expectedVersion: Number(currentOrders[idx].orderVersion || 1)
+        }, 20000);
+
+        if (!data || data.status !== 'success' || !data.ok) {
+          if (isSessionInvalidResponse(data)) {
+            handleExpiredOrInvalidSession((data && data.message) || 'Phiên đăng nhập đã hết hạn.');
+            return;
+          }
+          if (data?.code === 'VERSION_CONFLICT') {
+            const message = data.message || 'Đơn hàng đã được cập nhật ở nơi khác. Hệ thống sẽ tải lại dữ liệu mới.';
+            showServerErrorBanner(message, 'Xung đột phiên bản đơn hàng');
+            alert(message);
+            await syncOrdersFromGoogleSheets();
+            applyAdminFilters();
+            if (currentOrders.some(o => o.orderCode === orderCode)) openOrderDetailModal(orderCode);
+            return;
+          }
+          throw new Error((data && data.message) || 'Không thể cập nhật thanh toán.');
+        }
+
+        currentOrders[idx].paymentStatus = paymentStatus;
+        currentOrders[idx].paidAmount = paidAmount;
+        currentOrders[idx].orderVersion = Number(data.orderVersion || (Number(currentOrders[idx].orderVersion || 1) + 1));
+        currentOrders[idx].updatedAt = data.updatedAt || currentOrders[idx].updatedAt;
+        updateSingleOrderRowInDom(orderCode);
+        openOrderDetailModal(orderCode);
+        alert('Đã cập nhật thông tin thanh toán lên Google Sheets.');
+      } catch (error) {
+        alert(error?.message || 'Có lỗi khi cập nhật thanh toán.');
+      } finally {
+        inFlightOrderOps.delete(opKey);
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
         }
       }
     }
