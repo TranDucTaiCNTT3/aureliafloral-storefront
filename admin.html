@@ -4443,7 +4443,7 @@ body {
             <p class="text-xs theme-text-secondary">PTTT: <strong class="theme-text">${escapeHtml(order.paymentMethod || 'COD')}</strong></p>
             <p class="text-xs theme-text-secondary">Đã thanh toán: <strong class="text-emerald-600 dark:text-emerald-400 tabular-nums">${formatVnd(order.paidAmount || 0)}</strong> (${escapeHtml(order.paymentStatus || 'unpaid')})</p>
             <p class="text-xs theme-text-secondary">Đã xác nhận thu: <strong class="text-emerald-600 dark:text-emerald-400 tabular-nums">${formatVnd(order.paidAmount || 0)}</strong></p>
-            <p class="text-xs theme-text-secondary">Chờ đối chiếu: <strong class="text-amber-600 dark:text-amber-400 tabular-nums">${formatVnd(order.pendingPaymentAmount || 0)}</strong></p>
+            <p class="text-xs theme-text-secondary">Chờ xác nhận: <strong class="text-amber-600 dark:text-amber-400 tabular-nums">${formatVnd(order.pendingPaymentAmount || 0)}</strong></p>
             <p class="text-xs theme-text-secondary">Còn phải thu: <strong class="font-bold theme-heading tabular-nums">${formatVnd(Math.max(0, parseVndNumber(order.grandTotal) - parseVndNumber(order.paidAmount)))}</strong></p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
               <input type="number" id="detail-payment-amount" min="1" step="1000" placeholder="Số tiền nhận (VNĐ)" class="theme-input min-w-0 px-2.5 py-2 rounded-lg text-xs font-semibold tabular-nums">
@@ -4470,8 +4470,8 @@ body {
                     <p class="theme-text-muted">${escapeHtml(tx.createdAt || '')} · ${escapeHtml(tx.type || '')} · ${escapeHtml(tx.reference || tx.note || '')}</p>
                   </div>
                   <div class="flex items-center gap-2">
-                    <span class="font-semibold ${tx.status === 'confirmed' ? 'text-emerald-600' : tx.status === 'pending' ? 'text-amber-600' : 'text-red-500'}">${tx.status === 'confirmed' ? 'Đã xác nhận' : tx.status === 'pending' ? 'Chờ đối chiếu' : 'Từ chối'}</span>
-                    ${tx.status === 'pending' ? `<button type="button" class="theme-btn-primary px-2 py-1 rounded-md" onclick="updatePaymentReconciliation('${escapeHtml(tx.transactionId)}','confirmed','${escapeHtml(order.orderCode)}')">Xác nhận</button><button type="button" class="px-2 py-1 rounded-md border theme-border" onclick="updatePaymentReconciliation('${escapeHtml(tx.transactionId)}','rejected','${escapeHtml(order.orderCode)}')">Từ chối</button>` : ''}
+                    <span class="font-semibold ${tx.status === 'confirmed' ? 'text-emerald-600' : tx.status === 'pending' ? 'text-amber-600' : 'text-red-500'}">${tx.status === 'confirmed' ? 'Đã xác nhận' : tx.status === 'pending' ? (tx.method === 'cod' ? 'Chờ xác nhận đã thu' : 'Chờ đối chiếu') : 'Từ chối'}</span>
+                    ${tx.status === 'pending' ? `<button type="button" class="theme-btn-primary px-2 py-1 rounded-md" onclick="updatePaymentReconciliation('${escapeHtml(tx.transactionId)}','confirmed','${escapeHtml(order.orderCode)}','${escapeHtml(tx.method)}')">${tx.method === 'cod' ? 'Xác nhận đã thu' : 'Xác nhận sao kê'}</button><button type="button" class="px-2 py-1 rounded-md border theme-border" onclick="updatePaymentReconciliation('${escapeHtml(tx.transactionId)}','rejected','${escapeHtml(order.orderCode)}','${escapeHtml(tx.method)}')">Từ chối</button>` : ''}
                   </div>
                 </div>`).join('') : '<p class="text-xs theme-text-muted">Chưa có giao dịch riêng. Số tiền đã thu trước đây sẽ được bảo toàn khi ghi nhận lần thanh toán đầu tiên.</p>'}
             </div>
@@ -4690,23 +4690,23 @@ body {
         await syncOrdersFromGoogleSheets();
         openOrderDetailModal(orderCode);
         alert(data.transactionStatus === 'pending'
-          ? 'Đã ghi nhận khoản chuyển khoản. Khoản này đang chờ đối chiếu sao kê, chưa cộng vào tiền đã xác nhận thu.'
+          ? (method === 'cod' ? 'Đã ghi nhận khoản COD. Khoản này chỉ được tính đã thu sau khi shop xác nhận đã nhận tiền thu hộ.' : 'Đã ghi nhận khoản chuyển khoản. Khoản này đang chờ đối chiếu sao kê, chưa cộng vào tiền đã xác nhận thu.')
           : 'Đã ghi nhận lần thanh toán thành công.');
       } catch (error) { alert(error?.message || 'Có lỗi khi ghi nhận thanh toán.'); }
       finally { inFlightOrderOps.delete(opKey); if (btn) { btn.disabled = false; btn.innerHTML = originalHtml; } }
     }
 
-    async function updatePaymentReconciliation(transactionId, status, orderCode) {
+    async function updatePaymentReconciliation(transactionId, status, orderCode, method) {
       if (!transactionId || !['confirmed','rejected'].includes(status)) return;
       const session = getAdminSession();
       if (!session?.sessionToken) { handleExpiredOrInvalidSession('Phiên đăng nhập đã hết hạn.'); return; }
-      if (status === 'confirmed' && !confirm('Bạn đã kiểm tra sao kê ngân hàng và xác nhận khoản tiền này thực sự vào tài khoản?')) return;
+      if (status === 'confirmed' && !confirm(method === 'cod' ? 'Bạn xác nhận đơn vị giao hàng/nhân viên đã thu đủ khoản COD này từ khách?' : 'Bạn đã kiểm tra sao kê ngân hàng và xác nhận khoản tiền này thực sự vào tài khoản?')) return;
       try {
         const data = await postAdminScript({action:'updatePaymentReconciliation',sessionToken:session.sessionToken,transactionId,status},20000);
         if (!data || data.status !== 'success' || !data.ok) throw new Error(data?.message || 'Không thể cập nhật đối chiếu.');
         await syncOrdersFromGoogleSheets();
         openOrderDetailModal(orderCode);
-        alert(status === 'confirmed' ? 'Đã xác nhận giao dịch chuyển khoản.' : 'Đã từ chối giao dịch chờ đối chiếu.');
+        alert(status === 'confirmed' ? (method === 'cod' ? 'Đã xác nhận khoản COD thực sự được thu.' : 'Đã xác nhận giao dịch chuyển khoản.') : 'Đã từ chối khoản thu đang chờ xác nhận.');
       } catch (error) { alert(error?.message || 'Có lỗi khi đối chiếu giao dịch.'); }
     }
 
