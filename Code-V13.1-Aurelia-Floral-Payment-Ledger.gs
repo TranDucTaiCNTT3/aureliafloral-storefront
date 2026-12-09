@@ -897,14 +897,17 @@ function handleUpdatePaymentReconciliation_(ss, payload) {
     var total=parseVndNumber_(od[orderIndex-1][11]);
     if (!Number.isSafeInteger(total) || total<=0) return jsonResponse_({status:'error',ok:false,code:'INVALID_ORDER_TOTAL',message:'Tổng tiền đơn hàng không hợp lệ. Chưa thay đổi trạng thái giao dịch.'});
     ps.getRange(i+1,7).setValue(next);
-    var groups=getPaymentGroups_(ss), confirmed=groups.totals[code]||0;
+    var groups=getPaymentGroups_(ss), confirmed=groups.totals[code]||0, now=formatNowVn_();
+    var method=String(data[i][4]||'').toLowerCase();
     os.getRange(orderIndex,24).setValue(confirmed>=total?'paid':(confirmed>0?'deposit_paid':'unpaid'));
     os.getRange(orderIndex,25).setValue(confirmed>0?formatVndServer_(confirmed):'-');
+    if (next==='confirmed' && method==='bank_transfer') os.getRange(orderIndex,34).setValue('Đã đối chiếu sao kê ('+now+')');
+    if (next==='confirmed' && method==='cod') os.getRange(orderIndex,34).setValue('Đã xác nhận thu hộ ('+now+')');
     os.getRange(orderIndex,30).setValue(Number(od[orderIndex-1][29]||1)+1);
-    os.getRange(orderIndex,31).setValue(formatNowVn_());
+    os.getRange(orderIndex,31).setValue(now);
     os.getRange(orderIndex,32).setValue('admin');
     appendAdminLog_(ss,'Xác nhận giao dịch',code,txId+' → '+next);
-    return jsonResponse_({status:'success',ok:true,transactionId:txId,status:next,confirmedPaidAmount:confirmed});
+    return jsonResponse_({status:'success',ok:true,transactionId:txId,status:next,confirmedPaidAmount:confirmed,reconciled:(next==='confirmed' && method==='bank_transfer')});
   }
   return jsonResponse_({status:'error',ok:false,message:'Không tìm thấy giao dịch.'});
 }
