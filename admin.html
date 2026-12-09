@@ -4442,19 +4442,38 @@ body {
             <p class="text-xs theme-text-secondary">Đặt lúc: <strong class="theme-text tabular-nums">${escapeHtml(order.orderTime || '')}</strong></p>
             <p class="text-xs theme-text-secondary">PTTT: <strong class="theme-text">${escapeHtml(order.paymentMethod || 'COD')}</strong></p>
             <p class="text-xs theme-text-secondary">Đã thanh toán: <strong class="text-emerald-600 dark:text-emerald-400 tabular-nums">${formatVnd(order.paidAmount || 0)}</strong> (${escapeHtml(order.paymentStatus || 'unpaid')})</p>
-            <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 pt-1">
-              <select id="detail-payment-status" class="theme-input min-w-0 px-2.5 py-2 rounded-lg text-xs font-semibold">
-                <option value="unpaid" ${(order.paymentStatus || 'unpaid') === 'unpaid' ? 'selected' : ''}>Chưa thanh toán</option>
-                <option value="deposit_paid" ${order.paymentStatus === 'deposit_paid' ? 'selected' : ''}>Đã nhận cọc</option>
-                <option value="paid" ${order.paymentStatus === 'paid' ? 'selected' : ''}>Đã thanh toán đủ</option>
-                <option value="reconciled" ${order.paymentStatus === 'reconciled' ? 'selected' : ''}>Đã đối chiếu sao kê</option>
+            <p class="text-xs theme-text-secondary">Đã xác nhận thu: <strong class="text-emerald-600 dark:text-emerald-400 tabular-nums">${formatVnd(order.paidAmount || 0)}</strong></p>
+            <p class="text-xs theme-text-secondary">Chờ đối chiếu: <strong class="text-amber-600 dark:text-amber-400 tabular-nums">${formatVnd(order.pendingPaymentAmount || 0)}</strong></p>
+            <p class="text-xs theme-text-secondary">Còn phải thu: <strong class="font-bold theme-heading tabular-nums">${formatVnd(Math.max(0, parseVndNumber(order.grandTotal) - parseVndNumber(order.paidAmount)))}</strong></p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+              <input type="number" id="detail-payment-amount" min="1" step="1000" placeholder="Số tiền nhận (VNĐ)" class="theme-input min-w-0 px-2.5 py-2 rounded-lg text-xs font-semibold tabular-nums">
+              <select id="detail-payment-method" class="theme-input min-w-0 px-2.5 py-2 rounded-lg text-xs font-semibold">
+                <option value="bank_transfer">Chuyển khoản ngân hàng</option>
+                <option value="cash">Tiền mặt</option>
+                <option value="cod">Thu hộ khi giao (COD)</option>
               </select>
-              <input type="number" id="detail-paid-amount" min="0" step="1000"
-                value="${Math.max(0, parseVndNumber(order.paidAmount || 0))}"
-                class="theme-input min-w-0 px-2.5 py-2 rounded-lg text-xs font-semibold tabular-nums"
-                aria-label="Số tiền đã thu" placeholder="Số tiền đã thu">
-              <button type="button" id="detail-save-payment-btn"
-                class="theme-btn-primary px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap">Lưu tiền</button>
+              <select id="detail-payment-type" class="theme-input min-w-0 px-2.5 py-2 rounded-lg text-xs font-semibold">
+                <option value="deposit">Tiền cọc</option>
+                <option value="partial" selected>Thanh toán một phần</option>
+                <option value="final">Thanh toán phần còn lại</option>
+              </select>
+              <input type="text" id="detail-payment-reference" placeholder="Mã giao dịch / nội dung CK (nếu có)" class="theme-input min-w-0 px-2.5 py-2 rounded-lg text-xs">
+              <input type="text" id="detail-payment-note" placeholder="Ghi chú (không bắt buộc)" class="theme-input min-w-0 px-2.5 py-2 rounded-lg text-xs sm:col-span-2">
+              <button type="button" id="detail-save-payment-btn" class="theme-btn-primary px-3 py-2 rounded-lg text-xs font-bold sm:col-span-2">+ Ghi nhận lần thanh toán</button>
+            </div>
+            <div class="pt-2 space-y-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wider theme-text-muted">Lịch sử giao dịch</p>
+              ${(Array.isArray(order.paymentHistory) && order.paymentHistory.length) ? order.paymentHistory.slice().reverse().map(tx => `
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border theme-border p-2 text-xs">
+                  <div class="min-w-0">
+                    <p class="font-semibold theme-heading">${formatVnd(tx.amount)} · ${escapeHtml(({bank_transfer:'Chuyển khoản',cash:'Tiền mặt',cod:'COD',legacy:'Số dư cũ'})[tx.method] || tx.method || '')}</p>
+                    <p class="theme-text-muted">${escapeHtml(tx.createdAt || '')} · ${escapeHtml(tx.type || '')} · ${escapeHtml(tx.reference || tx.note || '')}</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-semibold ${tx.status === 'confirmed' ? 'text-emerald-600' : tx.status === 'pending' ? 'text-amber-600' : 'text-red-500'}">${tx.status === 'confirmed' ? 'Đã xác nhận' : tx.status === 'pending' ? 'Chờ đối chiếu' : 'Từ chối'}</span>
+                    ${tx.status === 'pending' ? `<button type="button" class="theme-btn-primary px-2 py-1 rounded-md" onclick="updatePaymentReconciliation('${escapeHtml(tx.transactionId)}','confirmed','${escapeHtml(order.orderCode)}')">Xác nhận</button><button type="button" class="px-2 py-1 rounded-md border theme-border" onclick="updatePaymentReconciliation('${escapeHtml(tx.transactionId)}','rejected','${escapeHtml(order.orderCode)}')">Từ chối</button>` : ''}
+                  </div>
+                </div>`).join('') : '<p class="text-xs theme-text-muted">Chưa có giao dịch riêng. Số tiền đã thu trước đây sẽ được bảo toàn khi ghi nhận lần thanh toán đầu tiên.</p>'}
             </div>
             <div class="space-y-1.5 pt-1">
               <div class="flex items-center gap-1.5">
@@ -4635,102 +4654,60 @@ body {
 
     // Cập nhật thanh toán qua API riêng; không dùng updateOrderStatus để tránh ghi đè trạng thái làm hàng.
     async function saveOrderPaymentFromDetail(orderCode) {
-      const opKey = `payment:${orderCode}`;
+      const opKey = `payment-record:${orderCode}`;
       if (inFlightOrderOps.has(opKey)) return;
-
       const idx = currentOrders.findIndex(o => o.orderCode === orderCode);
       if (idx === -1) return;
-
-      const statusEl = document.getElementById('detail-payment-status');
-      const amountEl = document.getElementById('detail-paid-amount');
+      const amountEl = document.getElementById('detail-payment-amount');
+      const methodEl = document.getElementById('detail-payment-method');
+      const typeEl = document.getElementById('detail-payment-type');
+      const referenceEl = document.getElementById('detail-payment-reference');
+      const noteEl = document.getElementById('detail-payment-note');
       const btn = document.getElementById('detail-save-payment-btn');
-      const paymentStatus = String(statusEl?.value || '').trim().toLowerCase();
-      const paidAmount = Number(amountEl?.value);
-
-      if (!['unpaid', 'deposit_paid', 'paid', 'reconciled'].includes(paymentStatus)) {
-        alert('Trạng thái thanh toán không hợp lệ.');
-        return;
-      }
-      if (!Number.isFinite(paidAmount) || paidAmount < 0 || !Number.isInteger(paidAmount)) {
-        alert('Số tiền đã thu phải là số nguyên không âm.');
-        return;
-      }
-      const grandTotal = parseVndNumber(currentOrders[idx].grandTotal || currentOrders[idx].subtotal || 0);
-      if (paidAmount > grandTotal) {
-        alert('Số tiền đã thu không được vượt quá tổng thanh toán của đơn.');
-        return;
-      }
-      if (paymentStatus === 'unpaid' && paidAmount !== 0) {
-        alert('Đơn chưa thanh toán phải có số tiền đã thu bằng 0.');
-        return;
-      }
-      if (paymentStatus !== 'unpaid' && paidAmount <= 0) {
-        alert('Vui lòng nhập số tiền đã thu lớn hơn 0.');
-        return;
-      }
-      if (paymentStatus === 'paid' || paymentStatus === 'reconciled') {
-        if (paidAmount !== grandTotal) {
-          alert('Trạng thái thanh toán đủ/đã đối chiếu phải khớp tổng thanh toán của đơn.');
-          return;
-        }
-      }
-
+      const amount = Number(amountEl?.value);
+      const method = String(methodEl?.value || '');
+      const type = String(typeEl?.value || 'partial');
+      const total = parseVndNumber(currentOrders[idx].grandTotal || currentOrders[idx].subtotal || 0);
+      const paid = parseVndNumber(currentOrders[idx].paidAmount || 0);
+      const pending = parseVndNumber(currentOrders[idx].pendingPaymentAmount || 0);
+      if (!Number.isSafeInteger(amount) || amount <= 0) { alert('Vui lòng nhập số tiền nguyên dương.'); return; }
+      if (amount + paid + pending > total) { alert('Số tiền mới vượt quá phần còn lại của đơn (kể cả giao dịch đang chờ đối chiếu).'); return; }
       const session = getAdminSession();
-      if (!session?.sessionToken) {
-        handleExpiredOrInvalidSession('Phiên đăng nhập đã hết hạn.');
-        return;
-      }
-
+      if (!session?.sessionToken) { handleExpiredOrInvalidSession('Phiên đăng nhập đã hết hạn.'); return; }
       inFlightOrderOps.add(opKey);
-      const originalHtml = btn ? btn.innerHTML : 'Lưu tiền';
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
-      }
-
+      const originalHtml = btn ? btn.innerHTML : '+ Ghi nhận lần thanh toán';
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang ghi...'; }
       try {
         const data = await postAdminScript({
-          action: 'updateOrderPayment',
-          sessionToken: session.sessionToken,
-          orderCode,
-          paymentStatus,
-          paidAmount,
-          expectedVersion: Number(currentOrders[idx].orderVersion || 1)
+          action: 'recordPayment', sessionToken: session.sessionToken, orderCode, amount, method, type,
+          reference: (referenceEl?.value || '').trim(), note: (noteEl?.value || '').trim(),
+          idempotencyKey: `PAY-${orderCode}-${Date.now()}-${Math.random().toString(36).slice(2,8)}`
         }, 20000);
-
         if (!data || data.status !== 'success' || !data.ok) {
-          if (isSessionInvalidResponse(data)) {
-            handleExpiredOrInvalidSession((data && data.message) || 'Phiên đăng nhập đã hết hạn.');
-            return;
-          }
-          if (data?.code === 'VERSION_CONFLICT') {
-            const message = data.message || 'Đơn hàng đã được cập nhật ở nơi khác. Hệ thống sẽ tải lại dữ liệu mới.';
-            showServerErrorBanner(message, 'Xung đột phiên bản đơn hàng');
-            alert(message);
-            await syncOrdersFromGoogleSheets();
-            applyAdminFilters();
-            if (currentOrders.some(o => o.orderCode === orderCode)) openOrderDetailModal(orderCode);
-            return;
-          }
-          throw new Error((data && data.message) || 'Không thể cập nhật thanh toán.');
+          if (isSessionInvalidResponse(data)) { handleExpiredOrInvalidSession((data && data.message) || 'Phiên đăng nhập đã hết hạn.'); return; }
+          throw new Error((data && data.message) || 'Không thể ghi nhận giao dịch.');
         }
-
-        currentOrders[idx].paymentStatus = paymentStatus;
-        currentOrders[idx].paidAmount = paidAmount;
-        currentOrders[idx].orderVersion = Number(data.orderVersion || (Number(currentOrders[idx].orderVersion || 1) + 1));
-        currentOrders[idx].updatedAt = data.updatedAt || currentOrders[idx].updatedAt;
-        updateSingleOrderRowInDom(orderCode);
+        await syncOrdersFromGoogleSheets();
         openOrderDetailModal(orderCode);
-        alert('Đã cập nhật thông tin thanh toán lên Google Sheets.');
-      } catch (error) {
-        alert(error?.message || 'Có lỗi khi cập nhật thanh toán.');
-      } finally {
-        inFlightOrderOps.delete(opKey);
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = originalHtml;
-        }
-      }
+        alert(data.transactionStatus === 'pending'
+          ? 'Đã ghi nhận khoản chuyển khoản. Khoản này đang chờ đối chiếu sao kê, chưa cộng vào tiền đã xác nhận thu.'
+          : 'Đã ghi nhận lần thanh toán thành công.');
+      } catch (error) { alert(error?.message || 'Có lỗi khi ghi nhận thanh toán.'); }
+      finally { inFlightOrderOps.delete(opKey); if (btn) { btn.disabled = false; btn.innerHTML = originalHtml; } }
+    }
+
+    async function updatePaymentReconciliation(transactionId, status, orderCode) {
+      if (!transactionId || !['confirmed','rejected'].includes(status)) return;
+      const session = getAdminSession();
+      if (!session?.sessionToken) { handleExpiredOrInvalidSession('Phiên đăng nhập đã hết hạn.'); return; }
+      if (status === 'confirmed' && !confirm('Bạn đã kiểm tra sao kê ngân hàng và xác nhận khoản tiền này thực sự vào tài khoản?')) return;
+      try {
+        const data = await postAdminScript({action:'updatePaymentReconciliation',sessionToken:session.sessionToken,transactionId,status},20000);
+        if (!data || data.status !== 'success' || !data.ok) throw new Error(data?.message || 'Không thể cập nhật đối chiếu.');
+        await syncOrdersFromGoogleSheets();
+        openOrderDetailModal(orderCode);
+        alert(status === 'confirmed' ? 'Đã xác nhận giao dịch chuyển khoản.' : 'Đã từ chối giao dịch chờ đối chiếu.');
+      } catch (error) { alert(error?.message || 'Có lỗi khi đối chiếu giao dịch.'); }
     }
 
     function openZaloForCurrentOrder() {
