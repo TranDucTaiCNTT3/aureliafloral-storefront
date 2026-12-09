@@ -857,6 +857,7 @@ function handleRecordPayment_(ss, payload) {
   var confirmed = groups.totals[code] || 0;
   var pending = groups.pendingTotals[code] || 0;
   if (confirmed + pending + amount > total) return jsonResponse_({status:'error',ok:false,code:'PAYMENT_EXCEEDS_BALANCE',message:'Tổng tiền đã ghi nhận và chờ xác nhận sẽ vượt tổng đơn hàng.'});
+  if (type === 'final' && amount !== total - confirmed - pending) return jsonResponse_({status:'error',ok:false,code:'FINAL_AMOUNT_MISMATCH',message:'Khoản thanh toán cuối phải đúng bằng số dư còn lại sau khi trừ các khoản đã xác nhận và đang chờ.'});
   var now = formatNowVn_(), txId = 'PAY-'+Utilities.getUuid();
   var initialStatus = (method === 'bank_transfer' || method === 'cod') ? 'pending' : 'confirmed';
   ss.getSheetByName(CONFIG.SHEETS.PAYMENTS).appendRow([txId,code,now,formatVndServer_(amount),method,type,initialStatus,sanitizeText_(payload.reference),sanitizeText_(payload.note),'admin',idem]);
@@ -877,30 +878,33 @@ function handleRecordPayment_(ss, payload) {
 }
 
 function handleUpdatePaymentReconciliation_(ss, payload) {
+  ensureCoreSheetsExist_(ss);
   var auth = verifyActiveSession_(ss, String(payload.sessionToken || '').trim());
   if (!auth.valid) return jsonResponse_({status:'error',ok:false,code:'SESSION_EXPIRED',message:auth.message});
   var txId = sanitizeText_(payload.transactionId), next = sanitizeText_(payload.status).toLowerCase();
-  if (!txId || ['confirmed','rejected'].indexOf(next)<0) return jsonResponse_({status:'error',ok:false,code:'BAD_REQUEST',message:'Thông tin đối chiếu không hợp lệ.'});
+  if (!txId || ['confirmed','rejected'].indexOf(next)<0) return jsonResponse_({status:'error',ok:false,code:'BAD_REQUEST',message:'Thông tin xác nhận giao dịch không hợp lệ.'});
   var ps = ss.getSheetByName(CONFIG.SHEETS.PAYMENTS);
+  var os = ss.getSheetByName(CONFIG.SHEETS.ORDERS);
   if (!ps || ps.getLastRow()<=1) return jsonResponse_({status:'error',ok:false,message:'Chưa có giao dịch.'});
+  if (!os || os.getLastRow()<=1) return jsonResponse_({status:'error',ok:false,message:'Không tìm thấy bảng đơn hàng.'});
   var data=ps.getDataRange().getValues();
   for (var i=1;i<data.length;i++) if (String(data[i][0]||'')===txId) {
     var current=String(data[i][6]||'').toLowerCase();
     if (current!=='pending') return jsonResponse_({status:'error',ok:false,code:'TRANSACTION_ALREADY_FINAL',message:'Giao dịch đã được xử lý, không thể đổi trạng thái lần nữa.'});
+    var code=String(data[i][1]||'').trim(), od=os.getDataRange().getValues(), orderIndex=-1;
+    for(var j=1;j<od.length;j++) if(String(od[j][0]||'').trim()===code){orderIndex=j+1;break;}
+    if(orderIndex<0) return jsonResponse_({status:'error',ok:false,code:'ORDER_NOT_FOUND',message:'Không tìm thấy đơn hàng của giao dịch này. Chưa thay đổi trạng thái giao dịch.'});
+    var total=parseVndNumber_(od[orderIndex-1][11]);
+    if (!Number.isSafeInteger(total) || total<=0) return jsonResponse_({status:'error',ok:false,code:'INVALID_ORDER_TOTAL',message:'Tổng tiền đơn hàng không hợp lệ. Chưa thay đổi trạng thái giao dịch.'});
     ps.getRange(i+1,7).setValue(next);
-    var code=String(data[i][1]||''), groups=getPaymentGroups_(ss);
-    var os=ss.getSheetByName(CONFIG.SHEETS.ORDERS), od=os.getDataRange().getValues();
-    for(var j=1;j<od.length;j++) if(String(od[j][0]||'').trim()===code){
-      var total=parseVndNumber_(od[j][11]);
-      os.getRange(j+1,24).setValue((groups.totals[code]||0)>=total?'paid':((groups.totals[code]||0)>0?'deposit_paid':'unpaid'));
-      os.getRange(j+1,25).setValue((groups.totals[code]||0)>0?formatVndServer_(groups.totals[code]):'-');
-      os.getRange(j+1,30).setValue(Number(od[j][29]||1)+1);
-      os.getRange(j+1,31).setValue(formatNowVn_());
-      os.getRange(j+1,32).setValue('admin');
-      break;
-    }
+    var groups=getPaymentGroups_(ss), confirmed=groups.totals[code]||0;
+    os.getRange(orderIndex,24).setValue(confirmed>=total?'paid':(confirmed>0?'deposit_paid':'unpaid'));
+    os.getRange(orderIndex,25).setValue(confirmed>0?formatVndServer_(confirmed):'-');
+    os.getRange(orderIndex,30).setValue(Number(od[orderIndex-1][29]||1)+1);
+    os.getRange(orderIndex,31).setValue(formatNowVn_());
+    os.getRange(orderIndex,32).setValue('admin');
     appendAdminLog_(ss,'Xác nhận giao dịch',code,txId+' → '+next);
-    return jsonResponse_({status:'success',ok:true,transactionId:txId,status:next,confirmedPaidAmount:groups.totals[code]||0});
+    return jsonResponse_({status:'success',ok:true,transactionId:txId,status:next,confirmedPaidAmount:confirmed});
   }
   return jsonResponse_({status:'error',ok:false,message:'Không tìm thấy giao dịch.'});
 }
